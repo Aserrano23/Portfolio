@@ -36,9 +36,11 @@ import {
   leadKeys,
   participantsOf,
   QUOTE_STATUSES,
+  safeUrl,
   STATUSES,
   statusLabel,
   type Commission,
+  type Expense,
   type CommissionSettings,
   type Payment,
   type Quote,
@@ -486,7 +488,7 @@ export async function saveQuote(me: Member, lead: Lead, quote: Quote, admin: Quo
       title: saved.title.trim(),
       items: saved.items.map((i) => ({ concept: i.concept.trim(), amount: i.amount })),
       amount: saved.amount,
-      link: saved.link.trim(),
+      link: safeUrl(saved.link),
       validUntil: ts(saved.validUntil),
       payments: saved.payments.map(payOut),
       updatedAt: serverTimestamp(),
@@ -588,3 +590,45 @@ export function watchSettings(cb: (s: CommissionSettings) => void) {
 }
 
 export const saveSettings = (s: CommissionSettings) => setDoc(doc(db, "settings", "commissions"), s);
+
+// ============================================================
+// Fase 3 — gastos (solo admin)
+// ============================================================
+
+export function watchExpenses(cb: (e: Expense[]) => void, onError: () => void) {
+  return onSnapshot(
+    collection(db, "expenses"),
+    (snap) =>
+      cb(
+        snap.docs.map((d) => {
+          const x = d.data();
+          return {
+            id: d.id,
+            date: date(x.date) ?? new Date(),
+            concept: x.concept ?? "",
+            category: x.category ?? "Otros",
+            amount: x.amount ?? 0,
+            monthly: x.monthly === true,
+            endDate: date(x.endDate),
+          };
+        }),
+      ),
+    onError,
+  );
+}
+
+/** Crea o actualiza un gasto. `id` vacío = nuevo. */
+export function saveExpense(e: Expense) {
+  const ref = e.id ? doc(db, "expenses", e.id) : doc(collection(db, "expenses"));
+  return setDoc(ref, {
+    date: Timestamp.fromDate(e.date),
+    concept: e.concept.trim(),
+    category: e.category,
+    amount: e.amount,
+    monthly: e.monthly,
+    endDate: e.monthly ? ts(e.endDate) : null,
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export const deleteExpense = (id: string) => deleteDoc(doc(db, "expenses", id));

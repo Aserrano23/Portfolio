@@ -257,6 +257,16 @@ export type Commission = {
   paidAt: Date | null;
 };
 
+/** Devuelve la URL solo si es http(s). Evita que un enlace guardado pueda ser `javascript:`. */
+export function safeUrl(v: string): string {
+  try {
+    const u = new URL(v.trim());
+    return u.protocol === "https:" || u.protocol === "http:" ? u.href : "";
+  } catch {
+    return "";
+  }
+}
+
 export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 export const money = (n: number | null) =>
   n === null ? "—" : n.toLocaleString("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 2 });
@@ -298,3 +308,27 @@ export function expectedCommissions(quote: Quote, split: SplitRow[]) {
       })),
   );
 }
+
+// ============================================================
+// Fase 3 — finanzas
+// ============================================================
+
+export const EXPENSE_CATEGORIES = [
+  "Captación y plataformas",
+  "Publicidad",
+  "Herramientas y software",
+  "Subcontratación",
+  "Gestoría e impuestos",
+  "Otros",
+];
+
+export type Expense = {
+  id: string;
+  date: Date;
+  concept: string;
+  category: string;
+  amount: number;
+  /** Se repite cada mes desde `date` hasta `endDate` (o indefinidamente). */
+  monthly: boolean;
+  endDate: Date | null;
+};

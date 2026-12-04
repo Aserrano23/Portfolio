@@ -14,6 +14,7 @@ rules_version = '2';
 //   quoteAdmin/{quoteId}        coste, notas y reparto de comisión (solo admin)
 //   commissions/{id}            una comisión por hito de cobro y persona
 //   settings/commissions        porcentajes por defecto (solo admin)
+//   expenses/{id}               gastos del negocio (solo admin)
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -63,13 +64,32 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // El enlace de un presupuesto se pinta como <a href>: solo http(s), nunca javascript: u otros.
+    function safeLink(d) {
+      return d.get('link', '') == '' || d.link.matches('^https?://.+');
+    }
+
     // ---------- leads ----------
     function validLead(d) {
       return d.company is string && d.company.size() > 0 && d.company.size() <= 160
         && d.status in ['nuevo', 'contactado', 'cualificado', 'llamada_agendada', 'llamada_hecha',
                         'presupuesto_enviado', 'negociacion', 'ganado', 'perdido']
         && d.participants is list
-        && d.keys is list && d.keys.size() <= 4;
+        && d.keys is list && d.keys.size() <= 4
+        && (d.keys.size() < 1 || keyOk(d.keys[0], d))
+        && (d.keys.size() < 2 || keyOk(d.keys[1], d))
+        && (d.keys.size() < 3 || keyOk(d.keys[2], d))
+        && (d.keys.size() < 4 || keyOk(d.keys[3], d));
+    }
+    // Cada clave de duplicados tiene que salir del email, el teléfono o la web del propio lead:
+    // para "reservar" un contacto hay que registrarlo de verdad, a la vista del admin.
+    function keyOk(k, d) {
+      return (k.matches('^e_.+') && k == 'e_' + d.get('email', ''))
+        || (k.matches('^p_[0-9]{7,15}$')
+            && d.get('phone', '').replace('[^0-9]', '').matches('.*' + k.replace('^p_', '') + '$'))
+        || (k.matches('^d_[a-z0-9.-]+$')
+            && (d.get('email', '').matches('.*@' + k.replace('^d_', '') + '$')
+                || d.get('website', '').lower().matches('.*' + k.replace('^d_', '') + '.*')));
     }
     // Los participantes se derivan siempre de los cuatro papeles: nadie se cuela a mano.
     function slots(d) {
@@ -128,17 +148,26 @@ service cloud.firestore {
       // Presupuestos: los ve el admin y el closer del lead. El closer solo puede solicitarlos.
       match /quotes/{quoteId} {
         allow read: if isAdmin() || (active() && get(leadPath(leadId)).data.closerId == uid());
-        allow create: if isAdmin() || (
+        allow create: if (
           active() && get(leadPath(leadId)).data.closerId == uid()
+          && request.resource.data.keys().hasOnly(['leadId', 'company', 'status', 'brief', 'requestedBy',
+               'requestedByName', 'title', 'items', 'amount', 'link', 'validUntil', 'payments',
+               'createdAt', 'updatedAt'])
           && request.resource.data.status == 'solicitado'
           && request.resource.data.requestedBy == uid()
+          && request.resource.data.requestedByName == me().name
           && request.resource.data.leadId == leadId
+          && request.resource.data.company == get(leadPath(leadId)).data.company
+          && request.resource.data.title == ''
+          && request.resource.data.link == ''
+          && request.resource.data.validUntil == null
           && request.resource.data.amount == null
-          && request.resource.data.items.size() == 0
-          && request.resource.data.payments.size() == 0
+          && request.resource.data.items is list && request.resource.data.items.size() == 0
+          && request.resource.data.payments is list && request.resource.data.payments.size() == 0
           && request.resource.data.brief is string && request.resource.data.brief.size() <= 4000
-        );
-        allow update, delete: if isAdmin();
+        ) || (isAdmin() && safeLink(request.resource.data));
+        allow update: if isAdmin() && safeLink(request.resource.data);
+        allow delete: if isAdmin();
       }
 
       match /activities/{activityId} {
@@ -175,6 +204,11 @@ service cloud.firestore {
 
     // Porcentajes de comisión por defecto: solo admin.
     match /settings/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Gastos del negocio: solo admin.
+    match /expenses/{expenseId} {
       allow read, write: if isAdmin();
     }
 

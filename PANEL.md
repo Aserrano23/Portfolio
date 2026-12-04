@@ -3,13 +3,14 @@
 Panel privado para el equipo comercial (closers, setters, cold callers) y para ti como admin.
 Fase 1: acceso por invitación, roles, leads, historial de actividad, pipeline y vista de equipo.
 Fase 2: presupuestos y comisiones.
+Fase 3: finanzas (resultado, gastos, previsión y rendimiento por comercial).
 
 ## Probarlo en local (sin proyecto de Firebase)
 
 ```bash
 npm run emulators     # emuladores de Auth y Firestore (necesita Java y firebase-tools)
 npm run dev:panel     # http://localhost:4321/panel contra el emulador
-npm run test:rules    # 77 comprobaciones de permisos contra el emulador
+npm run test:rules    # 85 comprobaciones de permisos contra el emulador
 ```
 
 Los datos del emulador se borran al pararlo. Para entrar como admin en local:
@@ -56,6 +57,7 @@ Para volver a desplegar reglas e índices (con firebase-tools actualizado):
 | Crear, editar y aceptar presupuestos; ver coste y margen | No | No | No | Sí |
 | Ver comisiones | Las suyas | Las suyas | Las suyas | Todas |
 | Marcar cobros y pagos de comisiones | No | No | No | Sí |
+| Finanzas y gastos | No | No | No | Sí |
 
 Estos permisos se aplican en `firestore.rules` (servidor), no solo en la interfaz.
 
@@ -74,6 +76,21 @@ Estos permisos se aplican en `firestore.rules` (servidor), no solo en la interfa
 La base de la comisión es el importe del hito sin IVA. El admin no genera comisión aunque figure de closer.
 Los porcentajes de partida (closer 10 %, setter 5 %, cold caller 3 %) son un ejemplo: cámbialos.
 El documento del presupuesto es un enlace (Drive, PDF…): el panel no almacena ficheros.
+
+## Finanzas (solo admin)
+
+Todo sin IVA y calculado en el momento a partir de presupuestos, comisiones y gastos.
+
+- **Resultado del año** = cobrado a clientes − gastos − comisiones pagadas, con desglose por mes.
+  El año en curso se corta en hoy: nunca incluye cobros ni gastos futuros.
+- **Lo que viene**: lo firmado pendiente de cobro (con sus fechas previstas y si están vencidas), las
+  comisiones que ya debes y las que deberás al cobrar lo pendiente.
+- **Pipeline ponderado**: leads abiertos valorados por su presupuesto enviado o, si no tienen, por el
+  «valor estimado» del lead, multiplicado por la probabilidad de su fase (5 % Nuevo, 10 % Contactado,
+  20 % Cualificado, 30 % Llamada agendada, 40 % Llamada hecha, 50 % Presupuesto enviado, 70 % Negociación).
+  Las probabilidades están en `STAGE_PROB` (`src/panel/financeCalc.ts`) y son un punto de partida.
+- **Gastos**: puntuales o mensuales (se repiten cada mes desde su fecha hasta la de fin, si la tiene).
+- **Rendimiento por comercial**: leads, ganados, tasa de cierre, vendido, cobrado y comisiones.
 
 ## Cómo está hecho
 
@@ -94,10 +111,10 @@ El documento del presupuesto es un enlace (Drive, PDF…): el panel no almacena 
 - `quoteAdmin/{quoteId}`: coste, notas internas y reparto de comisión (solo admin).
 - `commissions/{id}`: una por hito de cobro y persona, con estado prevista/devengada/pagada.
 - `settings/commissions`: porcentajes por defecto por rol y por persona (solo admin).
+- `expenses/{id}`: gastos del negocio, puntuales o mensuales (solo admin).
 
 ## Pendiente
 
-- Fase 3: finanzas, gastos y previsión de ingresos.
 - Generar el PDF del presupuesto desde el panel (hoy se enlaza un documento externo).
 - Liberar automáticamente los leads sin actividad (hoy solo se avisa a partir de 14 días).
 - Envío automático del email de invitación.

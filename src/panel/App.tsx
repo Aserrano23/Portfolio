@@ -18,6 +18,7 @@ import { Leads } from "./Leads";
 import { Team } from "./Team";
 import { QuotesView } from "./Quotes";
 import { Commissions } from "./Commissions";
+import { FinanceView } from "./Finance";
 
 export default function App() {
   const [session, setSession] = useState<Session>({ state: "loading" });
@@ -156,7 +157,7 @@ function Verify({ email }: { email: string }) {
 }
 
 function Shell({ me }: { me: Member }) {
-  const [view, setView] = useState<"leads" | "quotes" | "commissions" | "team">("leads");
+  const [view, setView] = useState<"leads" | "quotes" | "commissions" | "finance" | "team">("leads");
   const [members, setMembers] = useState<Member[]>([]);
   const [leads, setLeads] = useState<Lead[] | null>(null);
   const [error, setError] = useState("");
@@ -178,6 +179,9 @@ function Shell({ me }: { me: Member }) {
           )}
           <button aria-current={view === "commissions" ? "page" : undefined} onClick={() => setView("commissions")}>Comisiones</button>
           {me.role === "admin" && (
+            <button aria-current={view === "finance" ? "page" : undefined} onClick={() => setView("finance")}>Finanzas</button>
+          )}
+          {me.role === "admin" && (
             <button aria-current={view === "team" ? "page" : undefined} onClick={() => setView("team")}>Equipo</button>
           )}
         </nav>
@@ -194,6 +198,8 @@ function Shell({ me }: { me: Member }) {
           <Commissions me={me} members={members} />
         ) : view === "quotes" && me.role === "admin" ? (
           <QuotesView me={me} members={members} leads={leads ?? []} />
+        ) : view === "finance" && me.role === "admin" ? (
+          <FinanceView me={me} members={members} leads={leads ?? []} />
         ) : view === "team" && me.role === "admin" ? (
           <Team me={me} members={members} leads={leads ?? []} />
         ) : (

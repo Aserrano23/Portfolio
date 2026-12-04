@@ -7,6 +7,7 @@ import {
   money,
   QUOTE_STATUSES,
   round2,
+  safeUrl,
   SLOT_LABEL,
   sum,
   toInputDate,
@@ -97,7 +98,7 @@ export function QuoteSection({ me, lead, members }: { me: Member; lead: Lead; me
                 <p>
                   <strong>{money(q.amount)}</strong> <span class="p-muted">sin IVA</span>
                   {q.validUntil && <span class="p-muted"> · válido hasta {fmtDate(q.validUntil)}</span>}
-                  {q.link && <> · <a href={q.link} target="_blank" rel="noopener noreferrer">Ver documento</a></>}
+                  {safeUrl(q.link) && <> · <a href={safeUrl(q.link)} target="_blank" rel="noopener noreferrer">Ver documento</a></>}
                 </p>
               )}
             {q.status === "aceptado" && q.payments.length > 0 && (
@@ -228,12 +229,13 @@ function QuoteEditor({ me, lead, members, quote, onClose }: EditorProps) {
     if (status === "aceptado" && payments.length === 0) return setError("Define al menos un hito de cobro antes de aceptarlo.");
     if (status === "aceptado" && planned !== total) return setError(`Los hitos de cobro suman ${money(planned)} y el presupuesto es de ${money(total)}.`);
     if (payments.some((p) => !p.label.trim())) return setError("Pon un nombre a cada hito de cobro.");
+    if (link.trim() && !safeUrl(link)) return setError("El enlace al documento tiene que empezar por https://");
     setBusy(true);
     setError("");
     try {
       await saveQuote(
         me, lead,
-        { ...quote, title, items: clean, amount: total, link, validUntil: fromInput(validUntil), status, payments },
+        { ...quote, title, items: clean, amount: total, link: safeUrl(link), validUntil: fromInput(validUntil), status, payments },
         { cost: cost === "" ? null : num(cost), notes, split: rows },
         isNew ? null : quote.status,
       );

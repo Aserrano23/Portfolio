@@ -206,3 +206,11 @@ td > .p-tag { margin-left: 0; }
 .p-margin { display: grid; align-content: end; gap: 2px; font-size: 15px; padding-bottom: 6px; }
 .p-form--row3 { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
 .p-dialog:not(.p-dialog--drawer):has(.p-fs) { width: min(760px, calc(100vw - 24px)); }
+
+/* ---------- fase 3: finanzas ---------- */
+.p-form--expense { grid-template-columns: 150px 1.6fr 1.2fr 150px; align-items: end; margin-block: 6px; }
+.p-form--expense .btn-row { grid-column: 1 / -1; }
+@media (max-width: 760px) { .p-form--expense { grid-template-columns: 1fr 1fr; } }
+.p-check { display: flex !important; align-items: center; gap: 8px !important; padding-bottom: 10px; }
+.p-check input { width: auto; }
+.p-nav { flex-wrap: wrap; }
