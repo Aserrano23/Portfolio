@@ -24,3 +24,28 @@ yarn-error.log*
 
 # Local Netlify folder
 .netlify
+
+# Astro
+dist/
+.astro/
+
+# Entorno (no subir claves al repositorio)
+.env
+.env.production
+
+# Paquete de transferencia (bórralo cuando quieras)
+_asdev-web.tar.gz
+
+_asdev-delta.tar.gz
+_asdev-sitets.tar.gz
+_asdev-precios.tar.gz
+_asdev-archivo.tar.gz
+_asdev-infinitum.tar.gz
+_asdev-trim.tar.gz
+_asdev-terminos.tar.gz
+_asdev-sda.tar.gz
+_asdev-blogform.tar.gz
+_asdev-ajax.tar.gz
+_asdev-seo.tar.gz
+_asdev-preflight.tar.gz
+_asdev-ancho.tar.gz

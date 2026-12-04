@@ -1,0 +1,27 @@
+---
+import Base from "../layouts/Base.astro";
+import { SITE } from "../data/site";
+---
+
+<Base title="Mensaje recibido | AsDev" description="Gracias por escribir. Te contesto en breve." noindex={true}>
+  <section class="section centro">
+    <div class="container">
+      <p class="eyebrow">Recibido</p>
+      <h1>Gracias. Te contesto en breve.</h1>
+      <p class="lede">
+        Suelo responder el mismo día laborable. Si tienes prisa o prefieres explicarlo hablando,
+        escríbeme directamente por WhatsApp y lo vemos ahora.
+      </p>
+      <div class="btn-row" style="margin-top:28px; justify-content:center">
+        <a href={SITE.whatsapp} target="_blank" rel="noreferrer" class="btn btn--primary">Escribir por WhatsApp</a>
+        <a href="/" class="btn btn--ghost">Volver al inicio</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .centro { text-align: center; padding-block: clamp(70px, 12vw, 130px); }
+  .centro .lede { margin-inline: auto; }
+  .centro .btn-row { display: flex; }
+</style>

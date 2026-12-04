@@ -1,0 +1,12 @@
+{
+  "name": "AsDev — Software de gestión a medida",
+  "short_name": "AsDev",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3a31b2",
+  "icons": [
+    { "src": "/assets/images/logo192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/images/logo512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

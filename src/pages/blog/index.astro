@@ -1,0 +1,75 @@
+---
+import Base from "../../layouts/Base.astro";
+import { getPosts, formatDate, excerpt } from "../../lib/blog";
+
+const posts = await getPosts();
+---
+
+<Base
+  title="Blog sobre digitalizar negocios pequeños | AsDev"
+  description="Notas de trabajo sobre digitalizar negocios pequeños: software de gestión, reservas online, precios y desarrollo. Escrito por Adrián Serrano."
+  breadcrumb={[{ name: "Blog", href: "/blog" }]}
+>
+  <section class="phead">
+    <div class="container">
+      <p class="eyebrow">Blog</p>
+      <h1>Notas de trabajo</h1>
+      <p class="lede">
+        Lo que voy aprendiendo digitalizando negocios pequeños y construyendo producto. Sin humo y
+        sin listas de diez herramientas imprescindibles.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      {posts.length === 0 ? (
+        <p class="vacio">Todavía no hay entradas publicadas. Vuelve pronto.</p>
+      ) : (
+        <div class="grid grid--3">
+          {posts.map((p) => (
+            <a class="post" href={`/blog/${p.slug}`}>
+              {p.thumbnail
+                ? <img class="post__img" src={p.thumbnail} alt={`Imagen del artículo ${p.title}`} width="1200" height="675" loading="lazy" decoding="async" />
+                : <span class="post__img post__img--vacio" aria-hidden="true"><img src="/assets/images/logo192.png" alt="" width="52" height="52" /></span>}
+              <div class="post__body">
+                {p.createdAt && <time class="post__date mono" datetime={p.createdAt}>{formatDate(p.createdAt)}</time>}
+                <h2 class="post__t">{p.title}</h2>
+                <p class="post__x">{excerpt(p.content)}</p>
+                <span class="post__more">Leer →</span>
+              </div>
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .phead {
+    background: linear-gradient(180deg, var(--brand-50) 0%, #fff 100%);
+    border-bottom: 1px solid var(--line);
+    padding-block: clamp(46px, 7vw, 76px);
+  }
+  .phead h1 { margin: 6px 0 18px; }
+  .vacio { color: var(--muted); }
+
+  .post {
+    display: flex; flex-direction: column; text-decoration: none; color: inherit;
+    background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg);
+    overflow: hidden; transition: box-shadow .2s, border-color .2s;
+  }
+  .post:hover { box-shadow: var(--shadow); border-color: var(--line-2); text-decoration: none; }
+  .post__img { aspect-ratio: 16 / 9; object-fit: cover; width: 100%; }
+  .post__img--vacio {
+    display: grid; place-items: center; background: var(--brand-50);
+    border-bottom: 1px solid var(--line);
+  }
+  .post__img--vacio img { border-radius: 50%; opacity: .55; }
+  .post__body { padding: 22px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .post__date { font-size: 13px; color: var(--faint); }
+  .post__t { font-size: 20px; }
+  .post__x { color: var(--muted); font-size: 16px; margin: 0; }
+  .post__more { margin-top: auto; padding-top: 12px; font-family: Archivo, sans-serif; font-weight: 600; color: var(--brand); }
+</style>

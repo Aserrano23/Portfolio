@@ -1,6 +1,4 @@
-# Permite que todos los bots rastreen el sitio
 User-agent: *
-Disallow:
+Allow: /
 
-# Indica el sitemap para facilitar la indexación en Google
-Sitemap: https://asdev.es/sitemap.xml
+Sitemap: https://asdev.es/sitemap-index.xml

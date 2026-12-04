@@ -1,0 +1,77 @@
+---
+import type { Proyecto } from "../data/site";
+interface Props { p: Proyecto }
+const { p } = Astro.props;
+const initials = p.name.replace(/[^A-Za-z0-9 ]/g, "").split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+---
+
+<article class="pc">
+  <div class="pc__shot">
+    <span class="pc__fallback" aria-hidden="true">{initials}</span>
+    {p.img && <img src={p.img} alt={`Captura de la web de ${p.name}`} width="1200" height="750" loading="lazy" decoding="async" />}
+  </div>
+
+  <div class="pc__body">
+    <div class="pc__head">
+      <h3>{p.name}</h3>
+      {p.year && <span class="pc__year mono">{p.year}</span>}
+    </div>
+    <p class="pc__kind">{p.kind}</p>
+    <p class="pc__desc">{p.desc}</p>
+
+    <ul class="pc__work">
+      {p.work.map((w) => <li>{w}</li>)}
+    </ul>
+
+    {p.url && (
+      <a class="pc__link" href={p.url} target="_blank" rel="noreferrer">
+        Ver el proyecto
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 17 17 7M8 7h9v9" />
+        </svg>
+      </a>
+    )}
+  </div>
+</article>
+
+<style>
+  .pc {
+    display: flex; flex-direction: column;
+    background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg);
+    overflow: hidden; transition: box-shadow .2s, border-color .2s;
+  }
+  .pc:hover { box-shadow: var(--shadow); border-color: var(--line-2); }
+
+  .pc__shot {
+    position: relative; aspect-ratio: 16 / 10; background: var(--brand-50);
+    display: grid; place-items: center; border-bottom: 1px solid var(--line);
+  }
+  .pc__fallback {
+    font-family: Archivo, sans-serif; font-size: 40px; font-weight: 700;
+    color: var(--brand-300); letter-spacing: .02em;
+  }
+  .pc__shot img {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center;
+  }
+
+  .pc__body { padding: 22px 22px 24px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .pc__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .pc__year { font-size: 13px; color: var(--faint); }
+  .pc__kind {
+    font-family: Archivo, sans-serif; font-size: 13px; font-weight: 600;
+    letter-spacing: .04em; text-transform: uppercase; color: var(--brand); margin: 0;
+  }
+  .pc__desc { color: var(--muted); font-size: 16.5px; margin: 4px 0 0; }
+
+  .pc__work { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 7px; }
+  .pc__work li {
+    font-size: 13.5px; color: var(--ink-2);
+    background: var(--surface); border: 1px solid var(--line);
+    padding: 4px 10px; border-radius: 100px;
+  }
+
+  .pc__link {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 16px;
+    font-family: Archivo, sans-serif; font-size: 15px; font-weight: 600; color: var(--brand);
+  }
+</style>

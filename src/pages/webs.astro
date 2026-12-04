@@ -1,0 +1,187 @@
+---
+import Base from "../layouts/Base.astro";
+import ContactForm from "../components/ContactForm.astro";
+import Faq from "../components/Faq.astro";
+import ProjectCard from "../components/ProjectCard.astro";
+import { PROCESO, PROYECTOS_PRINCIPALES } from "../data/site";
+
+const clientes = PROYECTOS_PRINCIPALES.filter((p) => p.tag === "cliente");
+
+const incluye = [
+  { t: "Un formulario que filtra", d: "En vez de un «escríbenos» genérico, preguntas que te dicen si el que escribe te interesa antes de descolgar el teléfono." },
+  { t: "Tus reseñas donde se ven", d: "Las opiniones de Google delante, no escondidas. Es lo primero que mira quien no te conoce." },
+  { t: "Galería de trabajos reales", d: "Fotos de lo que haces, no imágenes de banco. En los oficios manuales esto vende más que cualquier texto." },
+  { t: "Rápida y bien en el móvil", d: "La mayoría de tus visitas llegan desde el teléfono, muchas veces con mala cobertura. Si tarda, se van." },
+  { t: "Preparada para Google", d: "Textos, estructura y datos del negocio montados para que te encuentren buscando tu servicio en tu ciudad." },
+  { t: "Y si hace falta, con agenda detrás", d: "Que el cliente reserve desde la propia web, sin llamar y sin esperar a que abras." },
+];
+
+const faqWebs = [
+  {
+    q: "¿Me quedo atado a ti para cambiar una foto?",
+    a: "No. Según lo que necesites cambiar y con qué frecuencia, te monto un panel para que edites tú los contenidos que cambian a menudo, o dejamos los cambios puntuales presupuestados por horas. Lo que no voy a hacer es cobrarte una cuota obligatoria por tener la web encendida.",
+  },
+  {
+    q: "¿Quién escribe los textos?",
+    a: "Los escribo yo a partir de una conversación contigo, y tú los revisas y corriges antes de publicar. Nadie conoce tu negocio como tú, pero casi nadie tiene ganas de sentarse a redactar. Este reparto funciona bien.",
+  },
+  {
+    q: "¿Y las fotos?",
+    a: "Lo ideal son fotos reales de tu negocio, aunque las hagas con el móvil. Si no las tienes, montamos la web con lo que haya y lo dejamos preparado para sustituirlas cuando las consigas. Las imágenes de banco se notan y restan.",
+  },
+  {
+    q: "¿Saldré el primero en Google?",
+    a: "No te lo puedo prometer, y desconfía de quien te lo prometa. Lo que sí hago es dejar la web técnicamente bien montada y con el contenido enfocado a lo que busca tu cliente. Salir arriba en tu ciudad y para tu servicio es realista; para búsquedas generales y competidas, no.",
+  },
+  {
+    q: "Necesito vender online. ¿Lo haces?",
+    a: "Depende del catálogo y de cómo gestiones los pedidos, así que lo miramos en la llamada. En algunos casos lo sensato es una tienda a medida y en otros te sale mejor una plataforma que ya existe. Te diré cuál de los dos es tu caso.",
+  },
+  {
+    q: "¿Cuánto tarda?",
+    a: "Entre dos y tres semanas desde que tengo los textos y las fotos. La parte que suele alargarse no es el desarrollo, es reunir el material: si lo tienes preparado, va rápido.",
+  },
+];
+---
+
+<Base
+  title="Diseño de webs corporativas para empresas | AsDev"
+  description="Webs corporativas para negocios y empresas: rápidas, buenas en el móvil, con formulario que cualifica y preparadas para que te encuentren en Google."
+  breadcrumb={[{ name: "Webs corporativas", href: "/webs" }]}
+  schema={[{
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: "Diseño y desarrollo de webs corporativas",
+    serviceType: "Desarrollo web para empresas",
+    provider: { "@id": "https://asdev.es/#negocio" },
+    areaServed: { "@type": "Country", name: "España" },
+    description:
+      "Webs corporativas orientadas a captar clientes: contenido, velocidad, versión móvil, formularios que cualifican y posicionamiento local.",
+  }]}
+>
+  <section class="phead">
+    <div class="container">
+      <p class="eyebrow">Webs corporativas</p>
+      <h1>Una web que trabaje, no un folleto bonito</h1>
+      <p class="lede">
+        La mayoría de webs de negocio son un catálogo digital que nadie visita: quedan bien y no
+        traen a nadie. Una web que funciona hace tres cosas — que te encuentren, que se fíen de ti y
+        que den el paso de escribirte. Todo lo demás es decoración.
+      </p>
+      <div class="btn-row" style="margin-top:28px">
+        <a href="#contacto" class="btn btn--primary">Quiero una web así</a>
+        <a href="#trabajos" class="btn btn--ghost">Ver webs que he hecho</a>
+      </div>
+      <p class="micro">Desde unos mil euros, en dos o tres semanas. Precio cerrado antes de empezar.</p>
+    </div>
+  </section>
+
+  <section class="section section--surface">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">La diferencia</p>
+        <h2>Qué separa una web que decora de una que capta</h2>
+      </div>
+      <div class="grid grid--2">
+        {incluye.map((i) => (
+          <article class="card">
+            <h3>{i.t}</h3>
+            <p>{i.d}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="trabajos">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Webs que he hecho</p>
+        <h2>Negocios reales, funcionando ahora mismo</h2>
+        <p>Puedes entrar en todas y verlas por dentro. Es la mejor forma de juzgar si te gusta cómo trabajo.</p>
+      </div>
+      <div class="grid grid--2">
+        {clientes.map((p) => <ProjectCard p={p} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--surface">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Cómo trabajo</p>
+        <h2>De la primera llamada a tenerla publicada</h2>
+      </div>
+      <div class="grid grid--4">
+        {PROCESO.map((p) => (
+          <article class="card card--flat">
+            <span class="paso__n mono">{p.n}</span>
+            <h3>{p.title}</h3>
+            <p>{p.desc}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head"><p class="eyebrow">Dudas razonables</p><h2>Lo que me preguntan sobre las webs</h2></div>
+      <Faq items={faqWebs} />
+    </div>
+  </section>
+
+  <section class="section section--surface">
+    <div class="container cta-band">
+      <div>
+        <h2>¿Y si además necesitas gestionar lo que entra?</h2>
+        <p class="lede">
+          Una web que capta bien acaba generando trabajo administrativo: citas, presupuestos,
+          seguimientos. Cuando llega ese punto, eso también lo hago.
+        </p>
+      </div>
+      <a href="/digitalizacion" class="btn btn--primary">Ver digitalización</a>
+    </div>
+  </section>
+
+  <section class="section" id="contacto">
+    <div class="container contacto__inner">
+      <div>
+        <p class="eyebrow">Hablemos</p>
+        <h2>Cuéntame qué negocio tienes</h2>
+        <p class="lede">
+          Con media hora sé qué necesita tu web, cuánto costaría y cuánto tardaría. Y si lo que
+          tienes ahora se arregla con un par de cambios, te lo digo en vez de venderte una nueva.
+        </p>
+      </div>
+      <div class="contacto__form">
+        <ContactForm origen="webs" />
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .phead {
+    background: linear-gradient(180deg, var(--brand-50) 0%, #fff 100%);
+    border-bottom: 1px solid var(--line);
+    padding-block: clamp(46px, 7vw, 80px);
+  }
+  .phead h1 { margin: 6px 0 18px; max-width: 20ch; }
+  .micro { font-size: 15px; color: var(--muted); margin-top: 16px; }
+
+  .paso__n {
+    display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%;
+    background: var(--brand); color: #fff; font-size: 15px; font-weight: 700;
+  }
+
+  .cta-band {
+    display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between;
+    background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg);
+    padding: clamp(26px, 4vw, 40px);
+  }
+
+  .contacto__inner { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(32px, 5vw, 60px); align-items: start; }
+  .contacto__form { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: clamp(22px, 3vw, 32px); }
+  @media (max-width: 900px) { .contacto__inner { grid-template-columns: 1fr; } }
+</style>
