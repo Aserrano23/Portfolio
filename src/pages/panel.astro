@@ -1,0 +1,29 @@
+---
+// Panel comercial privado. No usa el layout público: sin cabecera, pie ni datos
+// estructurados, y con noindex. Toda la app se pinta en el navegador.
+import "../styles/global.css";
+import "../styles/panel.css";
+import App from "../panel/App";
+
+const fuentes =
+  "https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Source+Sans+3:wght@400;600&display=swap";
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Panel comercial · AsDev</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#3a31b2" />
+    <link rel="icon" href="/assets/images/favicon.ico" sizes="any" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href={fuentes} />
+  </head>
+  <body class="p-body">
+    <App client:only="preact" />
+    <noscript>El panel necesita JavaScript.</noscript>
+  </body>
+</html>

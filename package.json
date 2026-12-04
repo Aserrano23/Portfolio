@@ -7,11 +7,16 @@
     "dev": "astro dev",
     "start": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "dev:panel": "PUBLIC_PANEL_EMULATOR=1 astro dev",
+    "emulators": "firebase emulators:start --project demo-asdev --only auth,firestore",
+    "test:rules": "node tests/panel-rules.mjs"
   },
   "dependencies": {
+    "@astrojs/preact": "^4.1.3",
     "@astrojs/sitemap": "^3.2.1",
     "astro": "^5.1.1",
-    "firebase": "^11.1.0"
+    "firebase": "^11.1.0",
+    "preact": "^11.2.0"
   }
 }

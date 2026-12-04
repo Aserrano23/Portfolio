@@ -49,3 +49,6 @@ _asdev-ajax.tar.gz
 _asdev-seo.tar.gz
 _asdev-preflight.tar.gz
 _asdev-ancho.tar.gz
+
+# Emuladores de Firebase
+*-debug.log

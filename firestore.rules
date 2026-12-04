@@ -1,0 +1,141 @@
+rules_version = '2';
+
+// Reglas del panel comercial (asdev.es/panel).
+// OJO: son para el proyecto de Firebase PROPIO del panel, no para el del blog.
+// Desplegar con:  firebase deploy --only firestore --project <id-del-proyecto-del-panel>
+//
+// Modelo:
+//   users/{uid}                 perfil: name, role, active (sin email)
+//   invites/{email}             invitación: role, name, uid, usedAt
+//   leads/{id}                  lead con sus participantes (createdBy, coldCallerId, setterId, closerId)
+//   leads/{id}/activities/{id}  historial: llamadas, notas, cambios de estado
+//   leadKeys/{clave}            índice de duplicados (email, teléfono, dominio) -> leadId
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function userPath(id) { return /databases/$(database)/documents/users/$(id); }
+    function me() { return get(userPath(uid())).data; }
+    function active() { return signedIn() && exists(userPath(uid())) && me().active == true; }
+    function role() { return me().role; }
+    function isAdmin() { return active() && role() == 'admin'; }
+    function verified() { return request.auth.token.email_verified == true; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function leadPath(id) { return /databases/$(database)/documents/leads/$(id); }
+
+    // ---------- invitaciones ----------
+    match /invites/{email} {
+      allow read: if isAdmin() || (signedIn() && verified() && email == myEmail());
+      allow create, delete: if isAdmin();
+      // El invitado solo puede marcarla como usada, una vez, con su propio uid.
+      allow update: if isAdmin() || (
+        signedIn() && verified() && email == myEmail()
+        && resource.data.get('uid', null) == null
+        && changed().hasOnly(['uid', 'usedAt'])
+        && request.resource.data.uid == uid()
+      );
+    }
+
+    // ---------- usuarios ----------
+    match /users/{userId} {
+      allow read: if active() || (signedIn() && userId == uid());
+      // Alta: solo con una invitación sin usar para ese email verificado,
+      // con el rol que marca la invitación, y reclamándola en la misma operación.
+      allow create: if signedIn() && verified() && userId == uid()
+        && exists(/databases/$(database)/documents/invites/$(myEmail()))
+        && get(/databases/$(database)/documents/invites/$(myEmail())).data.get('uid', null) == null
+        && getAfter(/databases/$(database)/documents/invites/$(myEmail())).data.uid == uid()
+        && request.resource.data.keys().hasOnly(['name', 'role', 'active', 'createdAt'])
+        && request.resource.data.role == get(/databases/$(database)/documents/invites/$(myEmail())).data.role
+        && request.resource.data.active == true
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80;
+      allow update: if isAdmin() || (
+        active() && userId == uid() && changed().hasOnly(['name'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+      );
+      allow delete: if false;
+    }
+
+    // ---------- leads ----------
+    function validLead(d) {
+      return d.company is string && d.company.size() > 0 && d.company.size() <= 160
+        && d.status in ['nuevo', 'contactado', 'cualificado', 'llamada_agendada', 'llamada_hecha',
+                        'presupuesto_enviado', 'negociacion', 'ganado', 'perdido']
+        && d.participants is list;
+    }
+    // Los participantes se derivan siempre de los cuatro papeles: nadie se cuela a mano.
+    function slots(d) {
+      return [d.createdBy, d.coldCallerId, d.setterId, d.closerId].toSet().difference([null].toSet());
+    }
+    function statusAllowed(s) {
+      return role() == 'closer'
+        || (role() == 'setter' && s in ['nuevo', 'contactado', 'cualificado', 'llamada_agendada', 'perdido'])
+        || (role() == 'cold_caller' && s in ['nuevo', 'contactado', 'cualificado', 'perdido']);
+    }
+    function closerOk(id) {
+      return id == null || get(userPath(id)).data.role in ['closer', 'admin'];
+    }
+    // Al crear, cada rol solo puede ocupar su propio papel.
+    function ownSlotOnly(d) {
+      return (role() == 'cold_caller' && d.coldCallerId == uid() && d.setterId == null && d.closerId == null)
+        || (role() == 'setter' && d.setterId == uid() && d.coldCallerId == null && closerOk(d.closerId))
+        || (role() == 'closer' && d.closerId == uid() && d.coldCallerId == null && d.setterId == null);
+    }
+
+    match /leads/{leadId} {
+      allow read: if isAdmin() || (active() && uid() in resource.data.participants);
+
+      allow create: if active() && validLead(request.resource.data)
+        && request.resource.data.createdBy == uid()
+        && (isAdmin() || (
+          ownSlotOnly(request.resource.data)
+          && request.resource.data.participants.toSet() == slots(request.resource.data)
+          && statusAllowed(request.resource.data.status)
+        ));
+
+      allow update: if isAdmin() || (
+        active() && uid() in resource.data.participants
+        && validLead(request.resource.data)
+        && !changed().hasAny(['createdBy', 'createdAt', 'coldCallerId', 'setterId'])
+        && (!changed().hasAny(['closerId', 'participants'])
+            || (role() == 'setter' && closerOk(request.resource.data.closerId)))
+        && request.resource.data.participants.toSet() == slots(request.resource.data)
+        && (!changed().hasAny(['status']) || statusAllowed(request.resource.data.status))
+        && (!changed().hasAny(['callAt']) || role() != 'cold_caller')
+      );
+
+      allow delete: if isAdmin();
+
+      match /activities/{activityId} {
+        allow read: if isAdmin() || (active() && uid() in get(leadPath(leadId)).data.participants);
+        allow create: if active()
+          // getAfter: al crear un lead, su primera actividad va en la misma operación.
+          && (isAdmin() || uid() in getAfter(leadPath(leadId)).data.participants)
+          && request.resource.data.byUid == uid()
+          && request.resource.data.type in ['llamada', 'whatsapp', 'email', 'reunion', 'nota', 'estado', 'asignacion'];
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // Estadísticas de actividad de todo el equipo: solo admin.
+    match /{path=**}/activities/{activityId} {
+      allow read: if isAdmin();
+    }
+
+    // ---------- índice de duplicados ----------
+    // Cualquier miembro puede preguntar "¿existe esta clave?" (get), pero no listar.
+    match /leadKeys/{key} {
+      allow get: if active();
+      allow list: if isAdmin();
+      allow create: if active()
+        && request.resource.data.keys().hasOnly(['leadId', 'createdAt'])
+        && (isAdmin() || uid() in getAfter(leadPath(request.resource.data.leadId)).data.participants);
+      allow delete: if isAdmin()
+        || (active() && uid() in get(leadPath(resource.data.leadId)).data.participants);
+      allow update: if false;
+    }
+  }
+}
