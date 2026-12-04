@@ -48,6 +48,7 @@ export function Leads({ me, members, leads }: Props) {
   const move = async (lead: Lead, status: StatusId) => {
     if (status === lead.status) return;
     if (!can.includes(status)) return setError(`Tu rol no puede pasar un lead a «${statusLabel(status)}».`);
+    if (!can.includes(lead.status)) return setError(`Tu rol no puede mover un lead que está en «${statusLabel(lead.status)}».`);
     if (status === "perdido") return setLosing(lead);
     setError("");
     try {

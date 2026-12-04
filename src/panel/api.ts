@@ -31,9 +31,19 @@ import {
 } from "firebase/firestore";
 import { auth, db } from "./firebase";
 import {
+  DEFAULT_SETTINGS,
+  expectedCommissions,
   leadKeys,
   participantsOf,
+  QUOTE_STATUSES,
+  STATUSES,
   statusLabel,
+  type Commission,
+  type CommissionSettings,
+  type Payment,
+  type Quote,
+  type QuoteAdmin,
+  type QuoteStatus,
   type Activity,
   type Invite,
   type Lead,
@@ -235,6 +245,7 @@ export async function createLead(me: Member, input: LeadInput): Promise<string> 
       ...data,
       ...roles,
       participants: participantsOf(roles),
+      keys,
       status: "nuevo",
       nextActionAt: null,
       nextActionNote: "",
@@ -265,7 +276,7 @@ export async function editLead(lead: Lead, input: LeadInput) {
       const hit = await tx.get(doc(db, "leadKeys", k));
       if (hit.exists() && hit.data().leadId !== lead.id) throw new DuplicateLead(hit.data().leadId);
     }
-    tx.update(doc(db, "leads", lead.id), { ...data, updatedAt: serverTimestamp() });
+    tx.update(doc(db, "leads", lead.id), { ...data, keys: after, updatedAt: serverTimestamp() });
     for (const k of removed) tx.delete(doc(db, "leadKeys", k));
     for (const k of added) tx.set(doc(db, "leadKeys", k), { leadId: lead.id, createdAt: serverTimestamp() });
   });
@@ -320,12 +331,20 @@ export async function assign(me: Member, lead: Lead, slot: Slot, uid: string | n
   await batch.commit();
 }
 
-/** Solo admin. Borra el lead, su historial y sus claves de duplicados. */
+/** Solo admin. Borra el lead con su historial, presupuestos, comisiones sin pagar y claves de duplicados. */
 export async function deleteLead(lead: Lead) {
   const ref = doc(db, "leads", lead.id);
-  const acts = await getDocs(collection(ref, "activities"));
+  const [acts, quotes, coms] = await Promise.all([
+    getDocs(collection(ref, "activities")),
+    getDocs(collection(ref, "quotes")),
+    getDocs(query(collection(db, "commissions"), where("leadId", "==", lead.id))),
+  ]);
+  if (coms.docs.some((c) => c.data().status === "pagada"))
+    throw new Error("Este lead tiene comisiones ya pagadas y no se puede borrar.");
   const batch = writeBatch(db);
   acts.forEach((a) => batch.delete(a.ref));
+  quotes.forEach((q) => { batch.delete(q.ref); batch.delete(doc(db, "quoteAdmin", q.id)); });
+  coms.forEach((c) => batch.delete(c.ref));
   leadKeys(lead).forEach((k) => batch.delete(doc(db, "leadKeys", k)));
   batch.delete(ref);
   await batch.commit();
@@ -361,3 +380,211 @@ export async function callsByMember(days = 30): Promise<Record<string, number>> 
   });
   return out;
 }
+
+// ============================================================
+// Fase 2 — presupuestos y comisiones
+// ============================================================
+
+function toQuote(id: string, leadId: string, d: DocumentData): Quote {
+  return {
+    id,
+    leadId,
+    company: d.company ?? "",
+    status: d.status,
+    brief: d.brief ?? "",
+    requestedBy: d.requestedBy ?? null,
+    requestedByName: d.requestedByName ?? "",
+    title: d.title ?? "",
+    items: Array.isArray(d.items) ? d.items : [],
+    amount: typeof d.amount === "number" ? d.amount : null,
+    link: d.link ?? "",
+    validUntil: date(d.validUntil),
+    payments: (Array.isArray(d.payments) ? d.payments : []).map((p: DocumentData) => ({
+      id: p.id,
+      label: p.label ?? "",
+      amount: p.amount ?? 0,
+      dueAt: date(p.dueAt),
+      paidAt: date(p.paidAt),
+    })),
+    createdAt: date(d.createdAt),
+  };
+}
+
+const byNewest = (a: Quote, b: Quote) => (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0);
+
+/** Presupuestos de un lead (admin y closer del lead). */
+export function watchLeadQuotes(leadId: string, cb: (q: Quote[]) => void, onError: () => void) {
+  return onSnapshot(
+    collection(db, "leads", leadId, "quotes"),
+    (snap) => cb(snap.docs.map((d) => toQuote(d.id, leadId, d.data(EST))).sort(byNewest)),
+    onError,
+  );
+}
+
+/** Todos los presupuestos (solo admin). */
+export function watchAllQuotes(cb: (q: Quote[]) => void) {
+  return onSnapshot(collectionGroup(db, "quotes"), (snap) =>
+    cb(snap.docs.map((d) => toQuote(d.id, d.ref.parent.parent!.id, d.data(EST))).sort(byNewest)),
+  );
+}
+
+/** El closer pide presupuesto: queda como solicitud para que el admin lo prepare. */
+export async function requestQuote(me: Member, lead: Lead, brief: string) {
+  const leadRef = doc(db, "leads", lead.id);
+  const batch = writeBatch(db);
+  batch.set(doc(collection(leadRef, "quotes")), {
+    leadId: lead.id,
+    company: lead.company,
+    status: "solicitado",
+    brief: brief.trim(),
+    requestedBy: me.uid,
+    requestedByName: me.name,
+    title: "",
+    items: [],
+    amount: null,
+    link: "",
+    validUntil: null,
+    payments: [],
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  batch.set(doc(collection(leadRef, "activities")), activityDoc(me, "nota", "Presupuesto solicitado"));
+  batch.update(leadRef, { lastActivityAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  await batch.commit();
+}
+
+export async function getQuoteAdmin(quoteId: string): Promise<QuoteAdmin | null> {
+  const snap = await getDoc(doc(db, "quoteAdmin", quoteId));
+  if (!snap.exists()) return null;
+  const d = snap.data();
+  return { cost: typeof d.cost === "number" ? d.cost : null, notes: d.notes ?? "", split: d.split ?? [] };
+}
+
+const payOut = (p: Payment) => ({ id: p.id, label: p.label.trim(), amount: p.amount, dueAt: ts(p.dueAt), paidAt: ts(p.paidAt) });
+const rank = (id: string) => STATUSES.findIndex((s) => s.id === id);
+
+/**
+ * Guarda un presupuesto (solo admin) y deja todo coherente en una sola operación:
+ * datos internos, estado del lead, historial y comisiones.
+ * `quote.id` vacío = presupuesto nuevo.
+ */
+export async function saveQuote(me: Member, lead: Lead, quote: Quote, admin: QuoteAdmin, before: QuoteStatus | null) {
+  const leadRef = doc(db, "leads", lead.id);
+  const ref = quote.id ? doc(leadRef, "quotes", quote.id) : doc(collection(leadRef, "quotes"));
+  const saved: Quote = { ...quote, id: ref.id, leadId: lead.id, company: lead.company };
+  const batch = writeBatch(db);
+
+  batch.set(
+    ref,
+    {
+      leadId: lead.id,
+      company: lead.company,
+      status: saved.status,
+      brief: saved.brief,
+      requestedBy: saved.requestedBy,
+      requestedByName: saved.requestedByName,
+      title: saved.title.trim(),
+      items: saved.items.map((i) => ({ concept: i.concept.trim(), amount: i.amount })),
+      amount: saved.amount,
+      link: saved.link.trim(),
+      validUntil: ts(saved.validUntil),
+      payments: saved.payments.map(payOut),
+      updatedAt: serverTimestamp(),
+      ...(quote.id ? {} : { createdAt: serverTimestamp() }),
+    },
+    { merge: true },
+  );
+  batch.set(doc(db, "quoteAdmin", ref.id), { leadId: lead.id, cost: admin.cost, notes: admin.notes.trim(), split: admin.split });
+
+  // El lead acompaña al presupuesto: enviado -> «Presupuesto enviado», aceptado -> «Ganado».
+  if (saved.status !== before) {
+    let next: StatusId | null = null;
+    if (saved.status === "aceptado" && lead.status !== "ganado") next = "ganado";
+    if (saved.status === "enviado" && rank(lead.status) < rank("presupuesto_enviado")) next = "presupuesto_enviado";
+    const note = `Presupuesto «${saved.title.trim() || "sin título"}»: ${QUOTE_STATUSES[saved.status].toLowerCase()}`;
+    batch.set(doc(collection(leadRef, "activities")), activityDoc(me, "estado", next ? `${note} · ${statusLabel(lead.status)} → ${statusLabel(next)}` : note));
+    batch.update(leadRef, {
+      ...(next ? { status: next, lostReason: "" } : {}),
+      ...(next === "ganado" ? { wonAt: serverTimestamp() } : {}),
+      updatedAt: serverTimestamp(),
+      lastActivityAt: serverTimestamp(),
+    });
+  }
+
+  // Comisiones: se recalculan a partir de los hitos de cobro y del reparto.
+  // Las ya pagadas no se tocan nunca.
+  const existing = quote.id ? await getDocs(query(collection(db, "commissions"), where("quoteId", "==", quote.id))) : null;
+  const paid = new Set<string>();
+  existing?.forEach((d) => { if (d.data().status === "pagada") paid.add(d.id); });
+  const wanted = expectedCommissions(saved, admin.split);
+  const wantedIds = new Set(wanted.map((c) => c.id));
+  existing?.forEach((d) => { if (!wantedIds.has(d.id) && !paid.has(d.id)) batch.delete(d.ref); });
+  for (const c of wanted) {
+    if (paid.has(c.id)) continue;
+    const { id, dueAt, accruedAt, ...rest } = c;
+    batch.set(doc(db, "commissions", id), { ...rest, dueAt: ts(dueAt), accruedAt: ts(accruedAt), paidAt: null, updatedAt: serverTimestamp() });
+  }
+
+  await batch.commit();
+  return ref.id;
+}
+
+export async function deleteQuote(quote: Quote) {
+  const existing = await getDocs(query(collection(db, "commissions"), where("quoteId", "==", quote.id)));
+  if (existing.docs.some((d) => d.data().status === "pagada"))
+    throw new Error("Este presupuesto tiene comisiones ya pagadas y no se puede borrar.");
+  const batch = writeBatch(db);
+  existing.forEach((d) => batch.delete(d.ref));
+  batch.delete(doc(db, "quoteAdmin", quote.id));
+  batch.delete(doc(db, "leads", quote.leadId, "quotes", quote.id));
+  await batch.commit();
+}
+
+function toCommission(id: string, d: DocumentData): Commission {
+  return {
+    id,
+    uid: d.uid,
+    leadId: d.leadId,
+    quoteId: d.quoteId,
+    paymentId: d.paymentId,
+    slot: d.slot,
+    company: d.company ?? "",
+    quoteTitle: d.quoteTitle ?? "",
+    paymentLabel: d.paymentLabel ?? "",
+    pct: d.pct ?? 0,
+    base: d.base ?? 0,
+    amount: d.amount ?? 0,
+    status: d.status,
+    dueAt: date(d.dueAt),
+    accruedAt: date(d.accruedAt),
+    paidAt: date(d.paidAt),
+  };
+}
+
+/** Admin: todas las comisiones. El resto: solo las suyas. */
+export function watchCommissions(me: Member, cb: (c: Commission[]) => void, onError: () => void) {
+  const col = collection(db, "commissions");
+  const q = me.role === "admin" ? col : query(col, where("uid", "==", me.uid));
+  return onSnapshot(q, (snap) => cb(snap.docs.map((d) => toCommission(d.id, d.data(EST)))), onError);
+}
+
+/** Marca como pagadas al comercial las comisiones indicadas (deben estar devengadas). */
+export async function payCommissions(list: Commission[]) {
+  const batch = writeBatch(db);
+  list
+    .filter((c) => c.status === "devengada")
+    .forEach((c) => batch.update(doc(db, "commissions", c.id), { status: "pagada", paidAt: serverTimestamp() }));
+  await batch.commit();
+}
+
+export const unpayCommission = (c: Commission) =>
+  updateDoc(doc(db, "commissions", c.id), { status: "devengada", paidAt: null });
+
+export function watchSettings(cb: (s: CommissionSettings) => void) {
+  return onSnapshot(doc(db, "settings", "commissions"), (snap) => {
+    const d = snap.data();
+    cb({ byRole: { ...DEFAULT_SETTINGS.byRole, ...(d?.byRole ?? {}) }, byUser: d?.byUser ?? {} });
+  });
+}
+
+export const saveSettings = (s: CommissionSettings) => setDoc(doc(db, "settings", "commissions"), s);

@@ -170,3 +170,39 @@ td > .p-tag { margin-left: 0; }
 .p-team { display: grid; gap: 30px; }
 .p-team section { display: grid; gap: 10px; }
 .p-team td select { width: auto; padding: 5px 8px; }
+
+/* ---------- fase 2: presupuestos y comisiones ---------- */
+.p-small { font-size: 13.5px; }
+.p-ok { color: var(--ok); font-weight: 600; }
+.p-bad { color: #a8261b; }
+.p-auto { width: auto !important; }
+.p-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+
+.p-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.p-stat { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 4px; }
+.p-stat span { font-size: 13.5px; color: var(--muted); }
+.p-stat strong { font: 700 22px Archivo, sans-serif; color: var(--ink); }
+
+.p-quotes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.p-quotes > li { background: var(--surface); border-radius: 9px; padding: 10px 12px; display: grid; gap: 4px; font-size: 15px; }
+.p-quotes p { margin: 0; overflow-wrap: anywhere; }
+.p-pays { margin: 2px 0 0; padding-left: 18px; font-size: 14.5px; }
+
+.p-tag--q-solicitado { background: #fff3d6; color: #7a5200; }
+.p-tag--q-borrador { background: #ececf1; color: var(--muted); }
+.p-tag--q-aceptado, .p-tag--c-pagada { background: var(--ok-bg); color: var(--ok); }
+.p-tag--q-rechazado { background: #fdecea; color: #8f1d14; }
+.p-tag--c-prevista { background: #ececf1; color: var(--muted); }
+.p-tag--c-devengada { background: #fff3d6; color: #7a5200; }
+
+.p-fs { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 14px; margin: 0; display: grid; gap: 8px; min-width: 0; }
+.p-fs legend { font: 600 13px Archivo, sans-serif; color: var(--ink-2); padding: 0 6px; }
+.p-fs--private { background: var(--surface); border-style: dashed; }
+.p-line { display: grid; grid-template-columns: 1fr 120px auto; gap: 8px; align-items: end; }
+.p-line--pay { grid-template-columns: 1fr 110px 1fr 1fr auto; }
+.p-line--split { grid-template-columns: 1fr 120px 90px; align-items: center; font-size: 15px; }
+.p-line--foot { grid-template-columns: 1fr auto; align-items: center; font-size: 15px; }
+@media (max-width: 640px) { .p-line--pay { grid-template-columns: 1fr 1fr; } .p-line--split { grid-template-columns: 1fr 1fr; } }
+.p-margin { display: grid; align-content: end; gap: 2px; font-size: 15px; padding-bottom: 6px; }
+.p-form--row3 { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.p-dialog:not(.p-dialog--drawer):has(.p-fs) { width: min(760px, calc(100vw - 24px)); }

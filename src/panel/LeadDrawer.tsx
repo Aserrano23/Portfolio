@@ -15,6 +15,7 @@ import {
   type StatusId,
 } from "./model";
 import { LeadForm } from "./LeadForm";
+import { QuoteSection } from "./Quotes";
 import { Modal } from "./ui";
 
 type Props = {
@@ -55,7 +56,8 @@ export function LeadDrawer({ me, members, lead, onClose, onMove }: Props) {
       await fn();
     } catch (e) {
       console.error(e);
-      setError(fail);
+      // Los errores propios (sin código de Firebase) ya traen un mensaje para el usuario.
+      setError(e instanceof Error && !("code" in e) ? e.message : fail);
     }
   };
 
@@ -120,6 +122,8 @@ export function LeadDrawer({ me, members, lead, onClose, onMove }: Props) {
             ))}
           </div>
         </section>
+
+        {(isAdmin || lead.closerId === me.uid) && <QuoteSection me={me} lead={lead} members={members} />}
 
         <PlanForm key={lead.id} me={me} lead={lead} guard={guard} />
         <ActivityForm me={me} lead={lead} guard={guard} />

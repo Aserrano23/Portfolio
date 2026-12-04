@@ -16,6 +16,8 @@ import {
 import { ROLES, type Lead, type Member } from "./model";
 import { Leads } from "./Leads";
 import { Team } from "./Team";
+import { QuotesView } from "./Quotes";
+import { Commissions } from "./Commissions";
 
 export default function App() {
   const [session, setSession] = useState<Session>({ state: "loading" });
@@ -154,7 +156,7 @@ function Verify({ email }: { email: string }) {
 }
 
 function Shell({ me }: { me: Member }) {
-  const [view, setView] = useState<"leads" | "team">("leads");
+  const [view, setView] = useState<"leads" | "quotes" | "commissions" | "team">("leads");
   const [members, setMembers] = useState<Member[]>([]);
   const [leads, setLeads] = useState<Lead[] | null>(null);
   const [error, setError] = useState("");
@@ -172,6 +174,10 @@ function Shell({ me }: { me: Member }) {
         <nav class="p-nav" aria-label="Secciones">
           <button aria-current={view === "leads" ? "page" : undefined} onClick={() => setView("leads")}>Leads</button>
           {me.role === "admin" && (
+            <button aria-current={view === "quotes" ? "page" : undefined} onClick={() => setView("quotes")}>Presupuestos</button>
+          )}
+          <button aria-current={view === "commissions" ? "page" : undefined} onClick={() => setView("commissions")}>Comisiones</button>
+          {me.role === "admin" && (
             <button aria-current={view === "team" ? "page" : undefined} onClick={() => setView("team")}>Equipo</button>
           )}
         </nav>
@@ -184,6 +190,10 @@ function Shell({ me }: { me: Member }) {
         {error && <p class="p-msg p-msg--error" role="alert">{error}</p>}
         {leads === null && !error ? (
           <p class="p-muted">Cargando leads…</p>
+        ) : view === "commissions" ? (
+          <Commissions me={me} members={members} />
+        ) : view === "quotes" && me.role === "admin" ? (
+          <QuotesView me={me} members={members} leads={leads ?? []} />
         ) : view === "team" && me.role === "admin" ? (
           <Team me={me} members={members} leads={leads ?? []} />
         ) : (

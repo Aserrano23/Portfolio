@@ -10,6 +10,10 @@ rules_version = '2';
 //   leads/{id}                  lead con sus participantes (createdBy, coldCallerId, setterId, closerId)
 //   leads/{id}/activities/{id}  historial: llamadas, notas, cambios de estado
 //   leadKeys/{clave}            índice de duplicados (email, teléfono, dominio) -> leadId
+//   leads/{id}/quotes/{id}      presupuestos del lead (admin y closer)
+//   quoteAdmin/{quoteId}        coste, notas y reparto de comisión (solo admin)
+//   commissions/{id}            una comisión por hito de cobro y persona
+//   settings/commissions        porcentajes por defecto (solo admin)
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -64,7 +68,8 @@ service cloud.firestore {
       return d.company is string && d.company.size() > 0 && d.company.size() <= 160
         && d.status in ['nuevo', 'contactado', 'cualificado', 'llamada_agendada', 'llamada_hecha',
                         'presupuesto_enviado', 'negociacion', 'ganado', 'perdido']
-        && d.participants is list;
+        && d.participants is list
+        && d.keys is list && d.keys.size() <= 4;
     }
     // Los participantes se derivan siempre de los cuatro papeles: nadie se cuela a mano.
     function slots(d) {
@@ -103,19 +108,52 @@ service cloud.firestore {
         && (!changed().hasAny(['closerId', 'participants'])
             || (role() == 'setter' && closerOk(request.resource.data.closerId)))
         && request.resource.data.participants.toSet() == slots(request.resource.data)
-        && (!changed().hasAny(['status']) || statusAllowed(request.resource.data.status))
+        && changed().hasOnly(['company', 'contactName', 'phone', 'email', 'website', 'sector', 'source', 'need',
+                              'estValue', 'keys', 'status', 'lostReason', 'wonAt', 'closerId', 'participants',
+                              'nextActionAt', 'nextActionNote', 'callAt', 'calls', 'noShows',
+                              'updatedAt', 'lastActivityAt'])
+        // Ni entrar en una fase que no es de tu rol, ni sacar un lead de ella.
+        && (!changed().hasAny(['status'])
+            || (statusAllowed(request.resource.data.status) && statusAllowed(resource.data.status)))
+        && (!changed().hasAny(['wonAt']) || request.resource.data.status == 'ganado')
+        && (!changed().hasAny(['calls'])
+            || request.resource.data.calls == resource.data.get('calls', 0) + 1)
+        && (!changed().hasAny(['noShows'])
+            || request.resource.data.noShows == resource.data.get('noShows', 0) + 1)
         && (!changed().hasAny(['callAt']) || role() != 'cold_caller')
       );
 
       allow delete: if isAdmin();
+
+      // Presupuestos: los ve el admin y el closer del lead. El closer solo puede solicitarlos.
+      match /quotes/{quoteId} {
+        allow read: if isAdmin() || (active() && get(leadPath(leadId)).data.closerId == uid());
+        allow create: if isAdmin() || (
+          active() && get(leadPath(leadId)).data.closerId == uid()
+          && request.resource.data.status == 'solicitado'
+          && request.resource.data.requestedBy == uid()
+          && request.resource.data.leadId == leadId
+          && request.resource.data.amount == null
+          && request.resource.data.items.size() == 0
+          && request.resource.data.payments.size() == 0
+          && request.resource.data.brief is string && request.resource.data.brief.size() <= 4000
+        );
+        allow update, delete: if isAdmin();
+      }
 
       match /activities/{activityId} {
         allow read: if isAdmin() || (active() && uid() in get(leadPath(leadId)).data.participants);
         allow create: if active()
           // getAfter: al crear un lead, su primera actividad va en la misma operación.
           && (isAdmin() || uid() in getAfter(leadPath(leadId)).data.participants)
+          && request.resource.data.keys().hasOnly(['type', 'result', 'note', 'byUid', 'byName', 'at'])
           && request.resource.data.byUid == uid()
-          && request.resource.data.type in ['llamada', 'whatsapp', 'email', 'reunion', 'nota', 'estado', 'asignacion'];
+          && request.resource.data.byName == me().name
+          && request.resource.data.at == request.time
+          && request.resource.data.type in ['llamada', 'whatsapp', 'email', 'reunion', 'nota', 'estado', 'asignacion']
+          && request.resource.data.result in [null, 'contesta', 'no_contesta', 'buzon', 'interesado',
+                                              'no_interesado', 'volver_a_llamar', 'no_show']
+          && request.resource.data.note is string && request.resource.data.note.size() <= 4000;
         allow update, delete: if isAdmin();
       }
     }
@@ -125,6 +163,27 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
 
+    // Todos los presupuestos a la vez: solo admin.
+    match /{path=**}/quotes/{quoteId} {
+      allow read: if isAdmin();
+    }
+
+    // Coste, notas internas y reparto de comisión de cada presupuesto: solo admin.
+    match /quoteAdmin/{quoteId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Porcentajes de comisión por defecto: solo admin.
+    match /settings/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Comisiones: cada uno ve las suyas; solo el admin las crea, cambia o paga.
+    match /commissions/{commissionId} {
+      allow read: if isAdmin() || (active() && resource.data.uid == uid());
+      allow write: if isAdmin();
+    }
+
     // ---------- índice de duplicados ----------
     // Cualquier miembro puede preguntar "¿existe esta clave?" (get), pero no listar.
     match /leadKeys/{key} {
@@ -132,6 +191,9 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if active()
         && request.resource.data.keys().hasOnly(['leadId', 'createdAt'])
+        // La clave tiene que ser una de las que declara el lead (máximo 4): no se pueden
+        // reservar emails o teléfonos sueltos para bloquear a otros.
+        && key in getAfter(leadPath(request.resource.data.leadId)).data.keys
         && (isAdmin() || uid() in getAfter(leadPath(request.resource.data.leadId)).data.participants);
       allow delete: if isAdmin()
         || (active() && uid() in get(leadPath(resource.data.leadId)).data.participants);

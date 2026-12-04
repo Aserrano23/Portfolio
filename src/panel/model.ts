@@ -146,7 +146,8 @@ export function leadKeys(l: Pick<Lead, "email" | "phone" | "website">): string[]
   if (phone.length >= 7) keys.push(`p_${phone}`);
   const dom = domainOf(l.website);
   if (dom) keys.push(`d_${dom}`);
-  return [...new Set(keys)].map((k) => k.replace(/\//g, "_"));
+  // Máximo 4 por lead: es el tope que aceptan las reglas.
+  return [...new Set(keys)].map((k) => k.replace(/\//g, "_")).slice(0, 4);
 }
 
 // ---------- fechas ----------
@@ -175,4 +176,125 @@ export const isOverdue = (l: Lead) => {
 };
 export function daysSince(d: Date | null): number | null {
   return d ? Math.floor((Date.now() - d.getTime()) / 86_400_000) : null;
+}
+
+// ============================================================
+// Fase 2 — presupuestos y comisiones
+// ============================================================
+
+export type QuoteStatus = "solicitado" | "borrador" | "enviado" | "aceptado" | "rechazado";
+
+export const QUOTE_STATUSES: Record<QuoteStatus, string> = {
+  solicitado: "Solicitado",
+  borrador: "Borrador",
+  enviado: "Enviado",
+  aceptado: "Aceptado",
+  rechazado: "Rechazado",
+};
+
+export type QuoteItem = { concept: string; amount: number };
+/** Hito de cobro al cliente. La comisión se devenga cuando se marca cobrado. */
+export type Payment = { id: string; label: string; amount: number; dueAt: Date | null; paidAt: Date | null };
+
+export type Quote = {
+  id: string;
+  leadId: string;
+  company: string;
+  status: QuoteStatus;
+  brief: string;
+  requestedBy: string | null;
+  requestedByName: string;
+  title: string;
+  items: QuoteItem[];
+  /** Total sin IVA. null mientras solo es una solicitud. */
+  amount: number | null;
+  link: string;
+  validUntil: Date | null;
+  payments: Payment[];
+  createdAt: Date | null;
+};
+
+export type Slot = "coldCallerId" | "setterId" | "closerId";
+export const SLOT_LABEL: Record<Slot, string> = { coldCallerId: "Cold caller", setterId: "Setter", closerId: "Closer" };
+const SLOT_ROLE: Record<Slot, Exclude<Role, "admin">> = { coldCallerId: "cold_caller", setterId: "setter", closerId: "closer" };
+
+/** Reparto de comisión de un presupuesto: quién cobra qué porcentaje y por qué papel. */
+export type SplitRow = { slot: Slot; uid: string; pct: number };
+
+/** Datos del presupuesto que solo ve el admin. */
+export type QuoteAdmin = { cost: number | null; notes: string; split: SplitRow[] };
+
+export type CommissionSettings = {
+  byRole: Record<Exclude<Role, "admin">, number>;
+  byUser: Record<string, number>;
+};
+// Valores de partida; se cambian desde la vista de Comisiones.
+export const DEFAULT_SETTINGS: CommissionSettings = { byRole: { closer: 10, setter: 5, cold_caller: 3 }, byUser: {} };
+
+export type CommissionStatus = "prevista" | "devengada" | "pagada";
+export const COMMISSION_STATUSES: Record<CommissionStatus, string> = {
+  prevista: "Prevista",
+  devengada: "Devengada",
+  pagada: "Pagada",
+};
+
+export type Commission = {
+  id: string;
+  uid: string;
+  leadId: string;
+  quoteId: string;
+  paymentId: string;
+  slot: Slot;
+  company: string;
+  quoteTitle: string;
+  paymentLabel: string;
+  pct: number;
+  base: number;
+  amount: number;
+  status: CommissionStatus;
+  dueAt: Date | null;
+  accruedAt: Date | null;
+  paidAt: Date | null;
+};
+
+export const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+export const money = (n: number | null) =>
+  n === null ? "—" : n.toLocaleString("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 2 });
+export const sum = (ns: number[]) => round2(ns.reduce((a, b) => a + b, 0));
+
+/** Reparto por defecto para un lead: un renglón por papel ocupado. El admin no cobra comisión. */
+export function defaultSplit(lead: Lead, members: Member[], s: CommissionSettings): SplitRow[] {
+  return (Object.keys(SLOT_LABEL) as Slot[])
+    .filter((slot) => lead[slot])
+    .map((slot) => {
+      const uid = lead[slot] as string;
+      const isAdmin = members.find((m) => m.uid === uid)?.role === "admin";
+      return { slot, uid, pct: isAdmin ? 0 : (s.byUser[uid] ?? s.byRole[SLOT_ROLE[slot]]) };
+    });
+}
+
+/** Comisiones que deben existir para un presupuesto aceptado: una por hito de cobro y persona. */
+export function expectedCommissions(quote: Quote, split: SplitRow[]) {
+  if (quote.status !== "aceptado") return [];
+  return quote.payments.flatMap((p) =>
+    split
+      .filter((r) => r.pct > 0)
+      .map((r) => ({
+        id: `${quote.id}_${p.id}_${r.slot}`,
+        uid: r.uid,
+        leadId: quote.leadId,
+        quoteId: quote.id,
+        paymentId: p.id,
+        slot: r.slot,
+        company: quote.company,
+        quoteTitle: quote.title,
+        paymentLabel: p.label,
+        pct: r.pct,
+        base: p.amount,
+        amount: round2((p.amount * r.pct) / 100),
+        status: (p.paidAt ? "devengada" : "prevista") as CommissionStatus,
+        dueAt: p.dueAt,
+        accruedAt: p.paidAt,
+      })),
+  );
 }

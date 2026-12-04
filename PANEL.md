@@ -2,13 +2,14 @@
 
 Panel privado para el equipo comercial (closers, setters, cold callers) y para ti como admin.
 Fase 1: acceso por invitación, roles, leads, historial de actividad, pipeline y vista de equipo.
+Fase 2: presupuestos y comisiones.
 
 ## Probarlo en local (sin proyecto de Firebase)
 
 ```bash
 npm run emulators     # emuladores de Auth y Firestore (necesita Java y firebase-tools)
 npm run dev:panel     # http://localhost:4321/panel contra el emulador
-npm run test:rules    # 49 comprobaciones de permisos contra el emulador
+npm run test:rules    # 77 comprobaciones de permisos contra el emulador
 ```
 
 Los datos del emulador se borran al pararlo. Para entrar como admin en local:
@@ -51,7 +52,28 @@ Para volver a desplegar reglas e índices (con firebase-tools actualizado):
 | Asignar cold caller y setter, borrar leads | No | No | No | Sí |
 | Invitar, cambiar roles, desactivar accesos | No | No | No | Sí |
 
+| Solicitar presupuesto y ver los de sus leads | No | No | Sí | Sí |
+| Crear, editar y aceptar presupuestos; ver coste y margen | No | No | No | Sí |
+| Ver comisiones | Las suyas | Las suyas | Las suyas | Todas |
+| Marcar cobros y pagos de comisiones | No | No | No | Sí |
+
 Estos permisos se aplican en `firestore.rules` (servidor), no solo en la interfaz.
+
+## Presupuestos y comisiones
+
+1. El closer pulsa «Solicitar presupuesto» en la ficha del lead y explica qué hay que presupuestar.
+2. Tú lo preparas en «Presupuestos»: conceptos (sin IVA), enlace al documento y hitos de cobro.
+   Al marcarlo «Enviado» el lead pasa a «Presupuesto enviado»; al marcarlo «Aceptado», a «Ganado».
+3. En el mismo formulario fijas el reparto: un porcentaje por cada papel del lead (cold caller, setter,
+   closer). Se propone el de «Porcentajes por defecto» (vista Comisiones) y lo puedes cambiar.
+4. Al aceptar se crea una comisión **prevista** por cada hito de cobro y persona.
+5. Cuando rellenas «Cobrado el» en un hito, sus comisiones pasan a **devengadas**.
+6. En «Comisiones» las marcas como **pagadas** cuando se las abonas al comercial. Una comisión pagada
+   ya no se recalcula ni se borra aunque cambies el presupuesto.
+
+La base de la comisión es el importe del hito sin IVA. El admin no genera comisión aunque figure de closer.
+Los porcentajes de partida (closer 10 %, setter 5 %, cold caller 3 %) son un ejemplo: cámbialos.
+El documento del presupuesto es un enlace (Drive, PDF…): el panel no almacena ficheros.
 
 ## Cómo está hecho
 
@@ -68,10 +90,15 @@ Estos permisos se aplican en `firestore.rules` (servidor), no solo en la interfa
 - `leads/{id}`: datos de contacto, `status`, `createdBy`, `coldCallerId`, `setterId`, `closerId`,
   `participants`, `nextActionAt`, `callAt`, `estValue`, contadores.
 - `leads/{id}/activities/{id}`: llamadas, notas, cambios de estado y asignaciones.
+- `leads/{id}/quotes/{id}`: presupuesto con conceptos, importe, enlace y hitos de cobro.
+- `quoteAdmin/{quoteId}`: coste, notas internas y reparto de comisión (solo admin).
+- `commissions/{id}`: una por hito de cobro y persona, con estado prevista/devengada/pagada.
+- `settings/commissions`: porcentajes por defecto por rol y por persona (solo admin).
 
 ## Pendiente
 
-- Fase 2: presupuestos y comisiones. Fase 3: finanzas, gastos y pagos a comerciales.
+- Fase 3: finanzas, gastos y previsión de ingresos.
+- Generar el PDF del presupuesto desde el panel (hoy se enlaza un documento externo).
 - Liberar automáticamente los leads sin actividad (hoy solo se avisa a partir de 14 días).
 - Envío automático del email de invitación.
 - Acuerdo de tratamiento de datos con cada comercial antes de darle acceso.
