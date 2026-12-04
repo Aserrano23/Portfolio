@@ -1,0 +1,393 @@
+---
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import ProjectCard from "../components/ProjectCard.astro";
+import ContactForm from "../components/ContactForm.astro";
+import Faq from "../components/Faq.astro";
+import {
+  SINTOMAS, SERVICIOS, SECTORES, PROCESO, PRECIOS, CONDICIONES, PROYECTOS_PRINCIPALES,
+} from "../data/site";
+---
+
+<Base
+  title="Software de gestión a medida para negocios | AsDev"
+  description="Desarrollo el software que le falta a tu negocio: agenda, reservas online, clientes y cobros. Precio cerrado y sin cuotas. Castellón, toda España."
+>
+  <!-- ── HERO ───────────────────────────────────────────── -->
+  <section class="hero">
+    <div class="container hero__inner">
+      <div class="hero__text">
+        <p class="eyebrow">Desarrollo de software a medida</p>
+        <h1>Tu negocio funciona.<br />Su gestión, no.</h1>
+        <p class="lede">
+          Desarrollo el software que le falta a tu negocio —agenda, reservas online, clientes,
+          avisos, cobros— montado sobre tu forma de trabajar, no sobre la de un programa genérico.
+          Precio cerrado antes de empezar y sin cuota mensual de por vida.
+        </p>
+        <div class="btn-row hero__cta">
+          <a href="#contacto" class="btn btn--primary">Cuéntame tu caso</a>
+          <a href="#proceso" class="btn btn--ghost">Ver cómo trabajo</a>
+        </div>
+        <p class="hero__micro">Primera llamada de 30 minutos, gratis y sin compromiso.</p>
+      </div>
+
+      <aside class="hero__proof" aria-label="Datos de AsDev">
+        <div class="proof">
+          <span class="proof__n mono">2</span>
+          <span class="proof__l">productos propios en producción<br /><strong>Esmalta</strong> y <strong>WodTeam</strong></span>
+        </div>
+        <div class="proof">
+          <span class="proof__n mono">10+</span>
+          <span class="proof__l">proyectos entregados para negocios y clientes</span>
+        </div>
+        <div class="proof">
+          <span class="proof__n mono">6-8</span>
+          <span class="proof__l">semanas para poner en marcha un sistema de gestión completo</span>
+        </div>
+        <div class="proof">
+          <span class="proof__n mono">ES</span>
+          <span class="proof__l">Benicàssim, Castellón. Trabajo con toda España en remoto</span>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ── SÍNTOMAS ───────────────────────────────────────── -->
+  <section class="section section--surface">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">¿Te suena?</p>
+        <h2>Ninguno de estos problemas es de tecnología. Todos cuestan dinero.</h2>
+      </div>
+      <ul class="sintomas">
+        {SINTOMAS.map((s) => <li>{s}</li>)}
+      </ul>
+      <p class="sintomas__foot">
+        Un negocio pequeño aguanta así mucho tiempo. El problema aparece cuando crece: lo que antes
+        era llevadero pasa a ser el techo que te impide atender a más gente.
+      </p>
+    </div>
+  </section>
+
+  <!-- ── SERVICIOS ──────────────────────────────────────── -->
+  <section class="section" id="servicios">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Qué hago</p>
+        <h2>Cuatro cosas, y las cuatro sirven para lo mismo: que no se te escape trabajo</h2>
+      </div>
+
+      <div class="grid grid--2">
+        {SERVICIOS.map((s) => (
+          <article class="card srv">
+            <span class="srv__icon"><Icon name={s.icon} size={22} /></span>
+            <h3>{s.title}</h3>
+            <p>{s.desc}</p>
+            <ul class="checks srv__list">{s.bullets.map((b) => <li>{b}</li>)}</ul>
+            {s.href && <a class="srv__link" href={s.href}>Ver en detalle →</a>}
+          </article>
+        ))}
+      </div>
+
+      <div class="btn-row" style="margin-top:28px">
+        <a href="/servicios" class="btn btn--ghost">Ver todos los servicios</a>
+        <a href="/digitalizacion" class="btn btn--ghost">Digitalizar mi negocio</a>
+        <a href="/webs" class="btn btn--ghost">Quiero una web</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── OBJECIÓN ───────────────────────────────────────── -->
+  <section class="section section--surface" id="a-medida">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">La pregunta de siempre</p>
+        <h2>«¿Por qué a medida, si hay programas del sector por 30 € al mes?»</h2>
+        <p>
+          Porque no siempre compensa. Te lo digo con la respuesta incómoda por delante:
+          <strong>si un programa del sector te encaja, cómpralo</strong>. Te va a salir más barato y
+          te lo diré yo mismo en la primera llamada. Esto tiene sentido cuando ya has probado uno y
+          te falta algo.
+        </p>
+      </div>
+
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">&nbsp;</th>
+              <th scope="col">Programa genérico del sector</th>
+              <th scope="col">Software a medida</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Puesta en marcha</td>
+              <td>Hoy mismo</td>
+              <td>Semanas de desarrollo</td>
+            </tr>
+            <tr>
+              <td>Coste</td>
+              <td>Cuota cada mes, para siempre</td>
+              <td>Se paga una vez</td>
+            </tr>
+            <tr>
+              <td>Encaje</td>
+              <td>Te adaptas tú al programa</td>
+              <td>El programa se adapta a ti</td>
+            </tr>
+            <tr>
+              <td>Lo que falta</td>
+              <td>Lo pides y esperas (o nunca llega)</td>
+              <td>Se añade cuando lo necesitas</td>
+            </tr>
+            <tr>
+              <td>Marca</td>
+              <td>La suya</td>
+              <td>La tuya</td>
+            </tr>
+            <tr>
+              <td>Tus datos</td>
+              <td>En su plataforma</td>
+              <td>Tuyos y exportables</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="tabla__foot">
+        Dicho en dinero: un programa del sector de gama media ronda los sesenta o setenta euros al
+        mes. En cinco años son <strong>cerca de cuatro mil euros</strong>, la cuota sigue corriendo
+        y al final no tienes nada. Un desarrollo a medida equivalente cuesta una cantidad parecida,
+        <strong>pero se paga una vez</strong> y a partir de ahí el software es tuyo. Ese es el
+        cálculo que conviene hacer antes de decidir.
+      </p>
+    </div>
+  </section>
+
+  <!-- ── SECTORES ───────────────────────────────────────── -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Con quién trabajo</p>
+        <h2>Negocios de servicios que viven de la agenda y de la ficha del cliente</h2>
+        <p>
+          Estos son los que más me llegan, pero la lista no está cerrada: lo que se repite de un
+          negocio a otro no es el oficio, son los atascos.
+        </p>
+      </div>
+
+      <div class="grid grid--4">
+        {SECTORES.map((s) => (
+          <article class:list={["card", "sector", { "sector--dest": s.destacado }]}>
+            {s.destacado && <span class="sector__badge">Especialidad</span>}
+            <h3>{s.title}</h3>
+            <p>{s.desc}</p>
+            {s.href && <a class="sector__link" href={s.href}>Ver la página de clínicas →</a>}
+          </article>
+        ))}
+      </div>
+
+      <p class="sector__foot">
+        ¿No está el tuyo? El patrón se repite en casi cualquier negocio con citas, clientes
+        recurrentes y presupuestos. <a href="/digitalizacion">Mira cómo abordo una digitalización</a>
+        o <a href="#contacto">cuéntame tu caso</a> y te digo con franqueza si encaja.
+      </p>
+    </div>
+  </section>
+
+  <!-- ── PROYECTOS ──────────────────────────────────────── -->
+  <section class="section section--surface" id="proyectos">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Trabajo hecho</p>
+        <h2>Dos productos propios en producción y webs de negocios reales</h2>
+        <p>
+          Esmalta y WodTeam no son demos: son plataformas que uso, mantengo y por las que hay gente
+          pagando. Ese es el mismo motor que aprovecho cuando construyo el software de un cliente.
+        </p>
+      </div>
+
+      <div class="grid grid--projects">
+        {PROYECTOS_PRINCIPALES.slice(0, 4).map((p) => <ProjectCard p={p} />)}
+      </div>
+
+      <div class="btn-row" style="margin-top:28px">
+        <a href="/proyectos" class="btn btn--ghost">Ver todos los proyectos</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PROCESO ────────────────────────────────────────── -->
+  <section class="section" id="proceso">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Cómo trabajo</p>
+        <h2>Cuatro pasos, sin sorpresas y sin letra pequeña</h2>
+      </div>
+
+      <ol class="pasos">
+        {PROCESO.map((p) => (
+          <li class="paso">
+            <span class="paso__n mono">{p.n}</span>
+            <div>
+              <h3>{p.title}</h3>
+              <p>{p.desc}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- ── PRESUPUESTO ─────────────────────────────────── -->
+  <section class="section section--surface" id="precios">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Presupuesto</p>
+        <h2>Cuánto cuesta, más o menos</h2>
+        <p>
+          El precio sale del alcance que acordemos, así que no te voy a poner una tarifa cerrada que
+          luego no se cumple. Pero tampoco te voy a hacer perder una llamada para descubrir el orden
+          de magnitud: <strong>la mayoría de proyectos se mueven entre los mil euros de una web bien
+          hecha y los cinco mil de un sistema de gestión completo</strong>.
+        </p>
+      </div>
+
+      <div class="grid grid--3">
+        {PRECIOS.map((p) => (
+          <article class:list={["card", "precio", { "precio--dest": p.destacado }]}>
+            <h3>{p.title}</h3>
+            <p>{p.desc}</p>
+            <p class="precio__plazo">Plazo habitual: <strong>{p.plazo}</strong></p>
+          </article>
+        ))}
+      </div>
+
+      <ul class="checks precio__cond">
+        {CONDICIONES.map((c) => <li>{c}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <!-- ── FAQ ────────────────────────────────────────────── -->
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Dudas razonables</p>
+        <h2>Lo que me preguntan antes de decidirse</h2>
+      </div>
+      <Faq />
+    </div>
+  </section>
+
+  <!-- ── CONTACTO ───────────────────────────────────────── -->
+  <section class="section contacto" id="contacto">
+    <div class="container contacto__inner">
+      <div>
+        <p class="eyebrow">Hablemos</p>
+        <h2>Cuéntame cómo llevas hoy la gestión</h2>
+        <p class="lede">
+          Con una llamada de media hora suele bastar para saber si esto tiene sentido para tu
+          negocio. Y si no lo tiene, te lo digo y te ahorro el dinero.
+        </p>
+        <ul class="checks contacto__checks">
+          <li>Sin compromiso y sin presupuesto sorpresa después.</li>
+          <li>Te digo qué se puede hacer, qué costaría y cuánto tardaría.</li>
+          <li>Si te encaja mejor un programa que ya existe, te lo recomiendo.</li>
+        </ul>
+      </div>
+
+      <div class="contacto__form">
+        <ContactForm origen="home" />
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* hero */
+  .hero {
+    background: linear-gradient(180deg, var(--brand-50) 0%, #fff 100%);
+    padding-block: clamp(50px, 8vw, 88px) clamp(56px, 8vw, 96px);
+    border-bottom: 1px solid var(--line);
+  }
+  .hero__inner { display: grid; grid-template-columns: 1.35fr 1fr; gap: clamp(32px, 5vw, 64px); align-items: center; }
+  .hero__cta { margin-top: 30px; }
+  .hero__micro { font-size: 15px; color: var(--muted); margin-top: 16px; }
+
+  .hero__proof { display: grid; gap: 14px; }
+  .proof {
+    display: grid; grid-template-columns: 62px 1fr; gap: 14px; align-items: center;
+    background: #fff; border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+  .proof__n { font-size: 24px; font-weight: 700; color: var(--brand); text-align: center; }
+  .proof__l { font-size: 15px; color: var(--muted); line-height: 1.4; }
+
+  @media (max-width: 900px) { .hero__inner { grid-template-columns: 1fr; } }
+
+  /* síntomas */
+  .sintomas { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-width: 92ch; }
+  .sintomas li {
+    position: relative; background: #fff; border: 1px solid var(--line);
+    padding: 18px 22px 18px 56px; font-size: 17.5px; color: var(--ink-2);
+  }
+  .sintomas li:first-child { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .sintomas li:last-child { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+  .sintomas li::before {
+    content: ""; position: absolute; left: 22px; top: 24px;
+    width: 18px; height: 18px; border-radius: 4px;
+    border: 2px solid var(--brand-300);
+  }
+  .sintomas__foot { margin-top: 24px; color: var(--muted); max-width: 68ch; }
+
+  /* servicios */
+  .srv__icon {
+    display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px;
+    background: var(--brand-50); color: var(--brand); margin-bottom: 4px;
+  }
+  .srv__list { margin-top: 8px; font-size: 15.5px; }
+  .srv__link { font-family: Archivo, sans-serif; font-size: 15px; font-weight: 600; margin-top: auto; padding-top: 10px; }
+
+  .tabla__foot { margin-top: 22px; color: var(--muted); max-width: 68ch; }
+
+  /* sectores */
+  .sector { position: relative; }
+  .sector--dest { border-color: var(--brand); box-shadow: var(--shadow-lg); }
+  .sector__badge {
+    position: absolute; top: -11px; left: 22px;
+    font-family: Archivo, sans-serif; font-size: 11px; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase;
+    background: var(--brand); color: #fff; padding: 4px 10px; border-radius: 100px;
+  }
+  .sector__link { font-family: Archivo, sans-serif; font-size: 15px; font-weight: 600; margin-top: auto; padding-top: 8px; }
+  .sector__foot { margin-top: 26px; color: var(--muted); max-width: 66ch; }
+
+  /* proceso */
+  .pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-width: 92ch; }
+  .paso {
+    display: grid; grid-template-columns: 64px 1fr; gap: 18px; align-items: start;
+    padding: 26px 4px; border-top: 1px solid var(--line);
+  }
+  .paso:last-child { border-bottom: 1px solid var(--line); }
+  .paso__n {
+    display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+    background: var(--brand); color: #fff; font-size: 17px; font-weight: 700;
+  }
+  .paso p { color: var(--muted); margin: 6px 0 0; max-width: 66ch; }
+
+  /* precios */
+  .precio--dest { border-color: var(--brand); box-shadow: var(--shadow-lg); }
+  .precio__plazo { font-size: 15px; color: var(--faint); margin-top: auto; padding-top: 10px; }
+  .precio__cond { margin-top: 28px; max-width: 74ch; }
+
+  /* contacto */
+  .contacto__inner { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(32px, 5vw, 60px); align-items: start; }
+  .contacto__checks { margin-top: 22px; }
+  .contacto__form {
+    background: var(--surface); border: 1px solid var(--line);
+    border-radius: var(--radius-lg); padding: clamp(22px, 3vw, 32px);
+  }
+  @media (max-width: 900px) { .contacto__inner { grid-template-columns: 1fr; } }
+</style>

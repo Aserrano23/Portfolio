@@ -1,0 +1,33 @@
+# Configuración del despliegue, en el repositorio y no en el panel de Netlify.
+# IMPORTANTE: el sitio anterior era Create React App y publicaba en "build/".
+# Astro publica en "dist/". Sin este fichero, Netlify seguiría buscando en build/
+# y el despliegue quedaría vacío.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # Astro 5 necesita Node 18.20.8+, 20.3+ o 22+. Se fija para no depender
+  # de la versión por defecto que tenga Netlify en cada momento.
+  NODE_VERSION = "22"
+
+# Cabeceras de seguridad básicas
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "SAMEORIGIN"
+    Permissions-Policy = "geolocation=(), microphone=(), camera=()"
+
+# Los assets con nombre versionado se pueden cachear para siempre
+[[headers]]
+  for = "/_astro/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/assets/images/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

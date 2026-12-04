@@ -1,0 +1,243 @@
+---
+import Base from "../layouts/Base.astro";
+import ContactForm from "../components/ContactForm.astro";
+import Faq from "../components/Faq.astro";
+import { SECTORES } from "../data/site";
+
+const senales = [
+  "El mismo dato lo escribes en tres sitios: la libreta, el Excel y la factura.",
+  "Hay cosas que solo sabe hacer una persona, y cuando no está, se paran.",
+  "No sabes cuánto facturaste el mes pasado sin ponerte a echar cuentas.",
+  "Los clientes te preguntan por WhatsApp cosas que podrían mirar solos.",
+  "Cuadrar la agenda te lleva más tiempo del que te gustaría reconocer.",
+  "Cuanto más trabajo entra, más papeleo hay. El administrativo crece igual que las ventas.",
+];
+
+const queSeDigitaliza = [
+  { t: "La agenda y las citas", d: "Que el cliente reserve solo, que cada profesional vea sus huecos y que los recordatorios salgan sin que nadie los mande." },
+  { t: "La ficha del cliente", d: "Todo lo de una persona en un sitio: sus datos, su historial, lo que se le hizo, lo que pagó y lo que queda pendiente." },
+  { t: "Presupuestos y trabajos", d: "Del presupuesto a la orden de trabajo y de ahí a la factura, sin volver a escribir lo mismo tres veces." },
+  { t: "Cobros y facturación", d: "Cobrar online, controlar lo pendiente y sacar la facturación sin pelearte con una hoja de cálculo." },
+  { t: "Los avisos", d: "Recordatorios, confirmaciones y seguimientos que salen solos, por email, SMS o WhatsApp." },
+  { t: "El trabajo de campo", d: "Partes desde el móvil, fotos del antes y el después, firma del cliente en el sitio y todo llegando a la oficina al momento." },
+  { t: "Lo que de verdad miras", d: "Cuatro números que te digan cómo va el mes, en una pantalla, sin montar un cuadro de mando imposible." },
+];
+
+const fases = [
+  { n: "1", t: "Diagnóstico", d: "Media hora de llamada y, si hace falta, una visita. Me cuentas cómo trabajas hoy: quién hace qué, dónde se apunta cada cosa y en qué se te va el tiempo. Sin hablar todavía de software." },
+  { n: "2", t: "Prioridades", d: "Salen diez cosas mejorables y no se hacen las diez. Ordenamos por lo que más duele y menos cuesta arreglar, y te digo cuáles no merece la pena tocar todavía." },
+  { n: "3", t: "Por fases", d: "Se empieza por una, se pone en marcha y se comprueba que la usáis de verdad antes de seguir. Un proyecto que lo cambia todo de golpe es un proyecto que nadie adopta." },
+  { n: "4", t: "Ajuste", d: "Al mes de estar funcionando siempre aparecen tres detalles. Se ajustan y a partir de ahí el sistema es vuestro." },
+];
+
+const faqDigi = [
+  {
+    q: "Mi negocio es muy pequeño. ¿Esto es para mí?",
+    a: "Depende, y te lo diré en la primera llamada. Si eres tú solo y con una agenda compartida y una herramienta de veinte euros al mes lo tienes resuelto, te lo voy a recomendar y no te voy a cobrar nada. Un desarrollo a medida compensa cuando ya has probado lo genérico y se te queda corto, o cuando tu forma de trabajar no cabe en el molde de nadie.",
+  },
+  {
+    q: "Mi negocio es raro, no se parece a ninguno.",
+    a: "Eso normalmente es un buen motivo para ir a medida, no un problema. Los programas de catálogo están hechos para el negocio promedio de su sector; cuanto más te sales de esa media, peor te encajan y más te toca adaptarte tú. Lo raro se puede programar; lo que no se puede es meterlo con calzador en un producto que no lo contempla.",
+  },
+  {
+    q: "No sé ni por dónde empezar.",
+    a: "No pasa nada, es lo normal y para eso está la llamada de diagnóstico. No necesitas venir con la solución pensada: solo con lo que te está costando tiempo o dinero. La parte de decidir qué se hace primero es trabajo mío.",
+  },
+  {
+    q: "¿Hay que cambiarlo todo de golpe?",
+    a: "No, y no te lo recomendaría aunque quisieras. Se empieza por una cosa, se pone en marcha y se comprueba que se usa. Un cambio total obliga al equipo a aprenderlo todo a la vez mientras siguen atendiendo clientes, y lo que suele pasar es que se vuelve a la libreta a la semana.",
+  },
+  {
+    q: "¿Y si mi equipo no se acostumbra?",
+    a: "Es el riesgo real de cualquier digitalización, mucho más que la parte técnica. Por eso el sistema se diseña sobre cómo trabajáis ya, se hace en fases y se entrega con formación. Si a tu equipo le cuesta más que la libreta, algo se ha diseñado mal.",
+  },
+];
+---
+
+<Base
+  title="Digitalizar tu negocio, por fases y sin líos | AsDev"
+  description="Te ayudo a digitalizar tu negocio empezando por lo que más duele: agenda, clientes, presupuestos, cobros y avisos. Diagnóstico gratis y trabajo por fases."
+  breadcrumb={[{ name: "Digitalización", href: "/digitalizacion" }]}
+  schema={[{
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: "Digitalización de negocios",
+    serviceType: "Consultoría y desarrollo para la digitalización de pequeños negocios",
+    provider: { "@id": "https://asdev.es/#negocio" },
+    areaServed: { "@type": "Country", name: "España" },
+    description:
+      "Diagnóstico, priorización y desarrollo por fases para digitalizar la gestión de un negocio: agenda, clientes, presupuestos, cobros, avisos y trabajo de campo.",
+  }]}
+>
+  <section class="phead">
+    <div class="container">
+      <p class="eyebrow">Digitalización de negocios</p>
+      <h1>Digitalizar tu negocio no es tener Instagram</h1>
+      <p class="lede">
+        Es que la información deje de vivir en libretas, en un Excel y en la cabeza de una persona,
+        y pase a estar en un sitio del que puedas consultarla, medirla y automatizarla. Trabajo con
+        cualquier sector: lo que se repite de un negocio a otro no es el oficio, es el desorden.
+      </p>
+      <div class="btn-row" style="margin-top:28px">
+        <a href="#contacto" class="btn btn--primary">Pedir el diagnóstico</a>
+        <a href="#fases" class="btn btn--ghost">Ver cómo lo abordo</a>
+      </div>
+      <p class="micro">Media hora de llamada, gratis. Si no te hace falta lo que hago, te lo digo ahí.</p>
+    </div>
+  </section>
+
+  <section class="section section--surface">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Las señales</p>
+        <h2>Cómo saber si tu negocio se ha quedado atrás</h2>
+        <p>Ninguna de estas frases habla de tecnología. Todas cuestan dinero.</p>
+      </div>
+      <ul class="senales">
+        {senales.map((s) => <li>{s}</li>)}
+      </ul>
+      <p class="senales__foot">
+        Si te reconoces en dos o más, no tienes un problema informático: tienes trabajo que se está
+        haciendo a mano y que podría hacerse solo. Eso es lo que se digitaliza.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Qué se puede digitalizar</p>
+        <h2>Cambia el oficio, no cambian los atascos</h2>
+        <p>
+          Una clínica, una empresa de limpiezas y una academia no se parecen en nada, pero las siete
+          cosas que se les atascan son las mismas. Por eso trabajo con cualquier sector.
+        </p>
+      </div>
+      <div class="grid grid--2">
+        {queSeDigitaliza.map((q) => (
+          <article class="card">
+            <h3>{q.t}</h3>
+            <p>{q.d}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--surface" id="fases">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Cómo lo abordo</p>
+        <h2>Nunca todo de golpe</h2>
+        <p>
+          La mayoría de las digitalizaciones que fracasan no fracasan por el software: fracasan
+          porque se intentó cambiar todo a la vez mientras el negocio seguía abierto.
+        </p>
+      </div>
+      <ol class="fases">
+        {fases.map((f) => (
+          <li>
+            <span class="fases__n mono">{f.n}</span>
+            <div>
+              <h3>{f.t}</h3>
+              <p>{f.d}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Con quién trabajo</p>
+        <h2>Estos son los que más me llegan, pero la lista no está cerrada</h2>
+      </div>
+      <div class="grid grid--3">
+        {SECTORES.map((s) => (
+          <article class="card">
+            <h3>{s.title}</h3>
+            <p>{s.desc}</p>
+            {s.href && <a class="sector__link" href={s.href}>Ver la página de clínicas →</a>}
+          </article>
+        ))}
+      </div>
+      <p class="sector__foot">
+        Si el tuyo no está, no significa que no encaje: significa que todavía no me ha llegado
+        ninguno. <a href="#contacto">Cuéntamelo</a> y te digo con franqueza si te puedo ayudar.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--surface">
+    <div class="container">
+      <div class="section-head"><p class="eyebrow">Dudas razonables</p><h2>Lo que me preguntan antes de empezar</h2></div>
+      <Faq items={faqDigi} />
+    </div>
+  </section>
+
+  <section class="section" id="contacto">
+    <div class="container contacto__inner">
+      <div>
+        <p class="eyebrow">Empecemos por el diagnóstico</p>
+        <h2>Cuéntame en qué se te va el tiempo</h2>
+        <p class="lede">
+          No necesitas saber qué herramienta quieres ni tener el proyecto pensado. Solo hace falta
+          que me cuentes cómo trabajáis hoy y qué es lo que más os cuesta.
+        </p>
+        <ul class="checks" style="margin-top:22px">
+          <li>Media hora de videollamada, sin compromiso y sin coste.</li>
+          <li>Sales con las prioridades claras, contrates conmigo o no.</li>
+          <li>Si lo tuyo se resuelve con una herramienta que ya existe, te la recomiendo.</li>
+        </ul>
+      </div>
+      <div class="contacto__form">
+        <ContactForm origen="digitalizacion" />
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .phead {
+    background: linear-gradient(180deg, var(--brand-50) 0%, #fff 100%);
+    border-bottom: 1px solid var(--line);
+    padding-block: clamp(46px, 7vw, 80px);
+  }
+  .phead h1 { margin: 6px 0 18px; max-width: 20ch; }
+  .micro { font-size: 15px; color: var(--muted); margin-top: 16px; }
+
+  .senales { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-width: 92ch; }
+  .senales li {
+    position: relative; background: #fff; border: 1px solid var(--line);
+    padding: 18px 22px 18px 56px; color: var(--ink-2);
+  }
+  .senales li::before {
+    content: ""; position: absolute; left: 22px; top: 24px;
+    width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--brand-300);
+  }
+  .senales li:first-child { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .senales li:last-child { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+  .senales__foot { margin-top: 24px; color: var(--muted); max-width: 68ch; }
+
+  .fases { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-width: 92ch; }
+  .fases li {
+    display: grid; grid-template-columns: 64px 1fr; gap: 18px; align-items: start;
+    padding: 26px 4px; border-top: 1px solid var(--line-strong);
+  }
+  .fases li:last-child { border-bottom: 1px solid var(--line-strong); }
+  .fases__n {
+    display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+    background: var(--brand); color: #fff; font-size: 17px; font-weight: 700;
+  }
+  .fases p { color: var(--muted); margin: 6px 0 0; max-width: 66ch; }
+
+  .sector__link { font-family: Archivo, sans-serif; font-size: 15px; font-weight: 600; margin-top: auto; padding-top: 8px; }
+  .sector__foot { margin-top: 26px; color: var(--muted); max-width: 68ch; }
+
+  .contacto__inner { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(32px, 5vw, 60px); align-items: start; }
+  .contacto__form { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: clamp(22px, 3vw, 32px); }
+  @media (max-width: 900px) { .contacto__inner { grid-template-columns: 1fr; } }
+  @media (max-width: 560px) { .fases li { grid-template-columns: 1fr; gap: 12px; } }
+</style>

@@ -1,0 +1,23 @@
+---
+import Base from "../layouts/Base.astro";
+---
+
+<Base title="Página no encontrada | AsDev" description="Esta página no existe." noindex={true}>
+  <section class="section centro">
+    <div class="container">
+      <p class="eyebrow">Error 404</p>
+      <h1>Esta página no existe</h1>
+      <p class="lede">Puede que el enlace esté antiguo. Desde el inicio llegas a todo lo demás.</p>
+      <div class="btn-row" style="margin-top:28px; justify-content:center">
+        <a href="/" class="btn btn--primary">Ir al inicio</a>
+        <a href="/servicios" class="btn btn--ghost">Ver servicios</a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .centro { text-align: center; padding-block: clamp(70px, 12vw, 130px); }
+  .centro .lede { margin-inline: auto; }
+  .centro .btn-row { display: flex; }
+</style>

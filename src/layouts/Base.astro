@@ -1,0 +1,147 @@
+---
+import "../styles/global.css";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import WhatsAppFab from "../components/WhatsAppFab.astro";
+import { SITE } from "../data/site";
+
+interface Props {
+  title: string;
+  description: string;
+  image?: string;
+  noindex?: boolean;
+  /** Migas para BreadcrumbList. No hace falta incluir Inicio: se añade solo. */
+  breadcrumb?: { name: string; href: string }[];
+  /** Datos estructurados propios de la página (Service, BlogPosting…). */
+  schema?: Record<string, unknown>[];
+}
+
+const {
+  title,
+  description,
+  image = "/assets/images/og-asdev.png",
+  noindex = false,
+  breadcrumb = [],
+  schema = [],
+} = Astro.props;
+
+const base = Astro.site ?? new URL(SITE.url);
+const canonical = new URL(Astro.url.pathname, base).href;
+const esInicio = Astro.url.pathname === "/";
+
+// Aviso al compilar si un título o una descripción se van a cortar en Google.
+if (title.length > 60) console.warn(`[seo] title de ${Astro.url.pathname} con ${title.length} caracteres (máx. recomendado 60)`);
+if (description.length > 160) console.warn(`[seo] description de ${Astro.url.pathname} con ${description.length} caracteres (máx. recomendado 160)`);
+
+const NEGOCIO_ID = `${SITE.url}/#negocio`;
+
+const negocio = {
+  "@context": "https://schema.org",
+  "@type": "ProfessionalService",
+  "@id": NEGOCIO_ID,
+  name: "AsDev",
+  legalName: SITE.legalName,
+  description: "Desarrollo de software de gestión y reservas a medida para negocios de servicios.",
+  url: SITE.url,
+  logo: new URL("/assets/images/logo512.png", base).href,
+  image: new URL(image, base).href,
+  email: SITE.email,
+  telephone: SITE.phoneIntl,
+  priceRange: "€€",
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Benicàssim",
+    addressRegion: "Castellón",
+    postalCode: "12560",
+    addressCountry: "ES",
+  },
+  areaServed: { "@type": "Country", name: "España" },
+  founder: { "@type": "Person", name: "Adrián Serrano" },
+  sameAs: [SITE.social.linkedin, SITE.social.github, SITE.social.instagram],
+  knowsAbout: [
+    "Software de gestión a medida",
+    "Sistemas de reserva de citas online",
+    "Digitalización de negocios de servicios",
+    "Desarrollo web",
+  ],
+};
+
+const sitioWeb = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": `${SITE.url}/#sitio`,
+  url: SITE.url,
+  name: "AsDev",
+  inLanguage: "es-ES",
+  publisher: { "@id": NEGOCIO_ID },
+};
+
+const migas = breadcrumb.length
+  ? [{
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [{ name: "Inicio", href: "/" }, ...breadcrumb].map((m, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name: m.name,
+        item: new URL(m.href, base).href,
+      })),
+    }]
+  : [];
+
+const bloques = [...(esInicio ? [negocio, sitioWeb] : []), ...migas, ...schema];
+const fuentes =
+  "https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Source+Sans+3:wght@400;600&family=JetBrains+Mono:wght@500;700&family=Questrial&display=swap";
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex
+      ? <meta name="robots" content="noindex, nofollow" />
+      : <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />}
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AsDev" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(image, base).href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="AsDev — software de gestión y reservas a medida para negocios" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={new URL(image, base).href} />
+
+    <meta name="author" content="Adrián Serrano" />
+    <meta name="theme-color" content="#3a31b2" />
+    <link rel="icon" href="/assets/images/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/assets/images/logo192.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preload" as="style" href={fuentes} />
+    <link rel="stylesheet" href={fuentes} />
+
+    {bloques.map((b) => <script type="application/ld+json" set:html={JSON.stringify(b)} />)}
+  </head>
+
+  <body>
+    <a class="skip-link" href="#main">Saltar al contenido</a>
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+    <WhatsAppFab />
+  </body>
+</html>

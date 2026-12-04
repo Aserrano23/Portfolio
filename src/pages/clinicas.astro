@@ -1,0 +1,319 @@
+---
+import Base from "../layouts/Base.astro";
+import ContactForm from "../components/ContactForm.astro";
+import Faq from "../components/Faq.astro";
+
+const dolor = [
+  "La agenda vive en WhatsApp y en una libreta, y cuadrarla entre dos o tres profesionales es un lío diario.",
+  "Los pacientes están en un Excel que solo entiende quien lo creó.",
+  "Los recordatorios se mandan a mano, cuando da tiempo, y aun así hay ausencias.",
+  "La historia clínica sigue en papel, o repartida entre carpetas y notas sueltas.",
+  "Probasteis un programa del sector y os faltaba justo lo que necesitabais.",
+];
+
+const incluye = [
+  { c: "F1", t: "Gestión de usuarios y clínica", d: "Acceso privado para los profesionales y para administración, con roles básicos y la configuración general de la clínica." },
+  { c: "F2", t: "Agenda multiprofesional", d: "Cada profesional ve su disponibilidad y la de sus compañeros, puede crear y asignarse citas entre ellos y bloquear horas cuando no está." },
+  { c: "F3", t: "Reserva online pública", d: "Página propia de reserva: el paciente elige servicio y profesional, ve la disponibilidad real, escoge fecha y hora y recibe la confirmación. Con política de cancelación configurable." },
+  { c: "F4", t: "Datos previos a la visita", d: "Formulario durante la reserva para recoger el motivo de consulta y lo que decida la clínica. La información queda vinculada al paciente y a su cita." },
+  { c: "F5", t: "Gestión de pacientes", d: "Ficha con datos personales, historial básico de visitas, motivo, tratamiento, precio y buscador." },
+  { c: "F6", t: "Servicios y horarios", d: "Servicios de la clínica con su duración y su precio, y los horarios y la disponibilidad de cada profesional." },
+  { c: "F7", t: "Confirmaciones y recordatorios", d: "Envío automático de confirmación de reserva y de recordatorio de cita por email, con plantillas personalizadas." },
+  { c: "F8", t: "Seguridad y privacidad", d: "Control de acceso por usuario y rol, protección de credenciales, copias de seguridad y medidas técnicas de protección de la información." },
+  { c: "F9", t: "Diseño adaptado a vuestra marca", d: "Vuestro logotipo, vuestros colores y vuestro vocabulario, funcionando bien en ordenador, tablet y móvil." },
+  { c: "F10", t: "Puesta en producción", d: "Configuración del dominio y del entorno, despliegue y puesta en funcionamiento real." },
+];
+
+// Ampliaciones posteriores, con los precios orientativos del presupuesto tipo.
+const ampliaciones = [
+  "Señal o cobro online al reservar",
+  "Facturación y adaptación normativa",
+  "Historial clínico avanzado: plantillas de valoración, adjuntos y body chart",
+  "Informes y estadísticas de la clínica",
+  "Bonos de sesiones y lista de espera",
+  "Portal privado del paciente",
+  "Encuestas post-visita y exportación de datos",
+  "Sincronización con Google o Apple Calendar",
+  "Recordatorios por WhatsApp o SMS",
+];
+
+const rgpd = [
+  "Acceso individual por profesional, con roles y protección de credenciales.",
+  "Copias de seguridad y medidas técnicas de protección de la información.",
+  "Los datos son de la clínica y se pueden exportar.",
+  "Se formalizan los documentos de tratamiento de datos que correspondan entre las partes.",
+];
+
+const faqClinicas = [
+  {
+    q: "¿Cuánto cuesta un sistema así para una clínica pequeña?",
+    a: "Un sistema completo para una clínica de dos o tres profesionales se mueve entre los 3.000 y los 5.000 € más IVA, según lo que entre en el alcance. Sea cual sea la cifra, va cerrada por escrito antes de empezar, con pago del 50 % al inicio y el 50 % a la entrega. Si de momento solo necesitáis la parte de reservas, es bastante menos.",
+  },
+  {
+    q: "¿Cuánto tarda en estar funcionando?",
+    a: "Entre seis y ocho semanas desde que cerramos el alcance, con entregas que podéis ir probando cada semana. Incluye la migración de vuestro Excel de pacientes y la formación del equipo.",
+  },
+  {
+    q: "Ya tenemos un programa del sector. ¿Merece la pena cambiar?",
+    a: "Solo si os falta algo concreto. Si el programa que usáis os encaja, seguid con él y os ahorráis el dinero: os lo diré en la primera llamada. Esto compensa cuando lleváis tiempo peleándoos con algo que no se adapta a cómo trabajáis.",
+  },
+  {
+    q: "¿Y si dentro de un año necesitamos algo más?",
+    a: "Se añade. El sistema se diseña por módulos justo para eso: facturación, bonos de sesiones, informes, portal del paciente. Cada añadido se presupuesta aparte y decidís vosotros cuándo.",
+  },
+  {
+    q: "¿Nos quedamos atados a una cuota?",
+    a: "No. El desarrollo se paga una vez y es vuestro. El mantenimiento es opcional y el alojamiento os lo paso a precio de coste, esté a mi nombre o al vuestro.",
+  },
+];
+---
+
+<Base
+  title="Software de gestión para clínicas de fisioterapia | AsDev"
+  description="Agenda compartida, reserva online, recordatorios e historia clínica para clínicas de fisioterapia, osteopatía y podología. A medida y sin cuota."
+  breadcrumb={[{ name: "Clínicas", href: "/clinicas" }]}
+  schema={[{
+    "@context": "https://schema.org",
+    "@type": "Service",
+    name: "Software de gestión a medida para clínicas",
+    serviceType: "Software de gestión para clínicas de fisioterapia, osteopatía y podología",
+    provider: { "@id": "https://asdev.es/#negocio" },
+    areaServed: { "@type": "Country", name: "España" },
+    audience: { "@type": "BusinessAudience", name: "Clínicas de fisioterapia, osteopatía y podología" },
+    description:
+      "Agenda multiprofesional, reserva online para pacientes, recordatorios automáticos e historia clínica, desarrollados a medida de la clínica.",
+  }]}
+>
+  <section class="phead">
+    <div class="container phead__grid">
+      <div>
+        <p class="eyebrow"><a href="/digitalizacion">Digitalización</a> · Clínicas y centros de salud</p>
+        <h1>La agenda de tu clínica no debería vivir en WhatsApp</h1>
+        <p class="lede">
+          Software de gestión a medida para clínicas pequeñas de fisioterapia, osteopatía y
+          podología: reserva online, agenda compartida entre profesionales, recordatorios
+          automáticos e historia clínica. Con vuestra marca y sin cuota mensual obligatoria.
+        </p>
+        <div class="btn-row" style="margin-top:28px">
+          <a href="#contacto" class="btn btn--primary">Pedir presupuesto</a>
+          <a href="#incluye" class="btn btn--ghost">Ver qué incluye</a>
+        </div>
+        <p class="micro">Llamada de 30 minutos, gratis. Si un programa del sector os encaja mejor, os lo digo.</p>
+        <p class="ref">
+          Ya trabajo con el sector: llevo la web de
+          <a href="https://infinitumsalud.es" target="_blank" rel="noreferrer">Infinitum Salud</a>,
+          un centro de psicología y nutrición de Castellón, con mantenimiento mensual.
+        </p>
+      </div>
+
+      <aside class="ficha">
+        <h2 class="ficha__t">De un vistazo</h2>
+        <dl>
+          <div><dt>Para</dt><dd>Clínicas de 1 a 4 profesionales</dd></div>
+          <div><dt>Inversión</dt><dd>Entre 3.000 y 5.000 € + IVA según alcance</dd></div>
+          <div><dt>Plazo</dt><dd>6-8 semanas</dd></div>
+          <div><dt>Pago</dt><dd>50 % al inicio · 50 % a la entrega</dd></div>
+          <div><dt>Garantía</dt><dd>3 meses sobre lo entregado</dd></div>
+          <div><dt>Cuota</dt><dd>Ninguna obligatoria. Mantenimiento opcional</dd></div>
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section section--surface">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">El día a día</p>
+        <h2>Si dos de estas cinco os pasan cada semana, esto es para vosotros</h2>
+      </div>
+      <ul class="dolor">
+        {dolor.map((d) => <li>{d}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section" id="incluye">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Qué incluye</p>
+        <h2>Lo que hace falta para llevar una clínica pequeña sin papeles</h2>
+        <p>
+          Este es el alcance habitual. A partir de aquí quitamos lo que no uséis y añadimos lo que
+          sí, y el precio se ajusta con vosotros delante antes de firmar nada.
+        </p>
+      </div>
+
+      <div class="grid grid--2">
+        {incluye.map((i) => (
+          <article class="card mod">
+            <span class="mod__c mono">{i.c}</span>
+            <h3>{i.t}</h3>
+            <p>{i.d}</p>
+          </article>
+        ))}
+      </div>
+
+      <div class="ampl">
+        <h3>Y lo que se puede añadir después</h3>
+        <p>
+          El sistema se diseña por módulos justo para esto: empezáis con lo que necesitáis ahora y
+          ampliáis cuando toque, sin rehacer nada. Cada módulo se presupuesta al concretar su
+          alcance, y decidís vosotros cuándo.
+        </p>
+        <ul class="ampl__list">
+          {ampliaciones.map((a) => <li><span>{a}</span></li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">La cuenta</p>
+        <h2>Frente a pagar una cuota cada mes, para siempre</h2>
+        <p>
+          Comparado con un programa de gestión clínica genérico de gama equivalente para dos o tres
+          profesionales, que ronda los sesenta o setenta euros al mes.
+        </p>
+      </div>
+
+      <div class="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">&nbsp;</th>
+              <th scope="col">A medida con AsDev</th>
+              <th scope="col">Programa genérico</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Coste inicial</td><td>Pago único, cerrado antes de empezar</td><td class="mono">0 €</td></tr>
+            <tr><td>Cuota mensual</td><td>Ninguna obligatoria. El mantenimiento es opcional</td><td>60-70 €/mes + IVA, indefinidamente</td></tr>
+            <tr><td>Coste a 5 años</td><td>Lo que se pagó una vez, y ahí se queda</td><td>Cerca de 4.000 € + IVA, y sigue corriendo</td></tr>
+            <tr><td>Propiedad del software</td><td>De la clínica</td><td>Del proveedor</td></tr>
+            <tr><td>Diseño y marca</td><td>El de vuestra clínica</td><td>Plantilla estándar del proveedor</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="nota">
+        A cinco años la cuenta se iguala, y a partir de ahí el genérico os sigue cobrando. Dicho
+        esto: si el programa que ya usáis os encaja, seguid con él. Os lo diré en la primera llamada
+        y os ahorráis el proyecto entero.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--surface">
+    <div class="container rgpd">
+      <div>
+        <p class="eyebrow">Datos de salud</p>
+        <h2>Las medidas técnicas, desde el diseño</h2>
+        <p class="lede">
+          Los datos clínicos son categoría especial y el responsable del tratamiento es siempre la
+          clínica, use el software que use. Lo que sí depende de mí son las medidas técnicas, y esas
+          van contempladas desde el primer día y por escrito en el contrato. Lo que no incluyo es
+          asesoramiento jurídico ni certificación normativa: eso lo lleva vuestro asesor.
+        </p>
+      </div>
+      <ul class="checks">
+        {rgpd.map((r) => <li>{r}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head"><p class="eyebrow">Dudas razonables</p><h2>Lo que me preguntan las clínicas</h2></div>
+      <Faq items={faqClinicas} />
+    </div>
+  </section>
+
+  <section class="section section--surface" id="contacto">
+    <div class="container contacto__inner">
+      <div>
+        <p class="eyebrow">Hablemos</p>
+        <h2>Contadme cómo lleváis hoy la agenda</h2>
+        <p class="lede">
+          Media hora de videollamada y sabréis qué se puede hacer, cuánto costaría y cuánto
+          tardaría. Sin compromiso y sin presupuesto sorpresa después.
+        </p>
+        <ul class="checks" style="margin-top:22px">
+          <li>Trabajo con clínicas de toda España, en remoto.</li>
+          <li>Presupuesto cerrado por escrito, con el alcance detallado.</li>
+          <li>Si os encaja un programa que ya existe, os lo recomiendo y no os cobro nada.</li>
+        </ul>
+      </div>
+      <div class="contacto__form">
+        <ContactForm origen="clinicas" />
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .phead {
+    background: linear-gradient(180deg, var(--brand-50) 0%, #fff 100%);
+    border-bottom: 1px solid var(--line);
+    padding-block: clamp(46px, 7vw, 80px);
+  }
+  .phead__grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: clamp(30px, 5vw, 56px); align-items: start; }
+  .phead h1 { margin: 6px 0 18px; }
+  .micro { font-size: 15px; color: var(--muted); margin-top: 16px; }
+  .ref {
+    margin-top: 20px; max-width: 56ch; font-size: 15.5px; color: var(--muted);
+    background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--brand);
+    border-radius: 0 var(--radius) var(--radius) 0; padding: 14px 18px;
+  }
+
+  .ficha { background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 24px 26px; box-shadow: var(--shadow); }
+  .ficha__t { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); margin-bottom: 14px; }
+  .ficha dl { margin: 0; display: grid; gap: 0; }
+  .ficha dl > div { display: grid; grid-template-columns: 92px 1fr; gap: 14px; padding: 11px 0; border-top: 1px solid var(--line); }
+  .ficha dt { font-family: Archivo, sans-serif; font-size: 14px; font-weight: 600; color: var(--faint); }
+  .ficha dd { margin: 0; font-size: 16px; color: var(--ink); }
+
+  .dolor { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-width: 92ch; }
+  .dolor li {
+    position: relative; background: #fff; border: 1px solid var(--line);
+    padding: 18px 22px 18px 56px; color: var(--ink-2);
+  }
+  .dolor li::before {
+    content: ""; position: absolute; left: 22px; top: 24px;
+    width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--brand-300);
+  }
+  .dolor li:first-child { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .dolor li:last-child { border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
+
+  .mod { position: relative; }
+  .mod__c {
+    font-size: 12px; font-weight: 700; letter-spacing: .06em;
+    color: var(--brand); background: var(--brand-50);
+    align-self: start; padding: 3px 9px; border-radius: 100px; margin-bottom: 2px;
+  }
+
+  .ampl { margin-top: clamp(34px, 5vw, 52px); max-width: 78ch; }
+  .ampl h3 { margin-bottom: 10px; }
+  .ampl > p { color: var(--muted); margin-bottom: 22px; }
+  .ampl__list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .ampl__list li {
+    position: relative; padding: 12px 0 12px 26px;
+    border-bottom: 1px solid var(--line); color: var(--ink-2);
+  }
+  .ampl__list li::before {
+    content: ""; position: absolute; left: 4px; top: 21px;
+    width: 6px; height: 6px; border-radius: 50%; background: var(--brand-300);
+  }
+
+  .nota { margin-top: 20px; color: var(--muted); max-width: 68ch; }
+
+  .rgpd { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(30px, 5vw, 56px); align-items: start; }
+
+  .contacto__inner { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(32px, 5vw, 60px); align-items: start; }
+  .contacto__form { background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg); padding: clamp(22px, 3vw, 32px); }
+
+  @media (max-width: 900px) {
+    .phead__grid, .rgpd, .contacto__inner { grid-template-columns: 1fr; }
+  }
+</style>

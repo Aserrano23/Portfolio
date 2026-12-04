@@ -1,0 +1,64 @@
+---
+import { SITE, NAV } from "../data/site";
+const year = new Date().getFullYear();
+---
+
+<footer class="ft">
+  <div class="container ft__inner">
+    <div class="ft__brand">
+      <a href="/" class="ft__logo" aria-label="AsDev — inicio">
+        <img src="/assets/images/logo192.png" alt="" width="44" height="44" />
+        <span>AsDev</span>
+      </a>
+      <p>Software de gestión y reservas a medida para negocios. Desde Benicàssim, Castellón, para toda España.</p>
+    </div>
+
+    <div class="ft__col">
+      <p class="ft__t">Web</p>
+      {NAV.map((i) => <a href={i.href}>{i.label}</a>)}
+      <a href="/blockchain">Blockchain</a>
+    </div>
+
+    <div class="ft__col">
+      <p class="ft__t">Contacto</p>
+      <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+      <a href={SITE.whatsapp} target="_blank" rel="noreferrer">WhatsApp {SITE.phone}</a>
+      <a href={SITE.social.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>
+      <a href={SITE.social.github} target="_blank" rel="noreferrer">GitHub</a>
+    </div>
+  </div>
+
+  <div class="container ft__legal">
+    <span>© {year} {SITE.legalName}</span>
+    <span>Benicàssim, Castellón · España</span>
+  </div>
+</footer>
+
+<style>
+  .ft { background: var(--brand); color: #c9c5f0; padding-top: clamp(46px, 6vw, 64px); }
+  .ft__inner { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 36px; padding-bottom: 40px; }
+  .ft__brand p { max-width: 40ch; font-size: 16px; margin-top: 14px; }
+
+  .ft__logo {
+    display: inline-flex; align-items: center; gap: 11px;
+    font-family: Questrial, Archivo, sans-serif; font-size: 24px; color: #fff; text-decoration: none;
+  }
+  .ft__logo img { border-radius: 50%; background: #fff; }
+
+  .ft__col { display: flex; flex-direction: column; gap: 9px; }
+  .ft__t {
+    font-family: Archivo, sans-serif;
+    color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .13em;
+    text-transform: uppercase; margin: 0 0 5px;
+  }
+  .ft__col a { color: #c9c5f0; font-size: 16px; text-decoration: none; }
+  .ft__col a:hover { color: #fff; text-decoration: underline; }
+
+  .ft__legal {
+    display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between;
+    border-top: 1px solid rgba(255, 255, 255, .18);
+    padding-block: 20px 26px; font-size: 14.5px;
+  }
+
+  @media (max-width: 720px) { .ft__inner { grid-template-columns: 1fr; gap: 30px; } }
+</style>

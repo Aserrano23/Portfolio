@@ -1,0 +1,8 @@
+
+# Astro
+dist/
+.astro/
+
+# Entorno (no subir claves al repositorio)
+.env
+.env.production

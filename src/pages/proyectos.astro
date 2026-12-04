@@ -1,0 +1,77 @@
+---
+import Base from "../layouts/Base.astro";
+import ProjectCard from "../components/ProjectCard.astro";
+import { PROYECTOS_PRINCIPALES, PROYECTOS_ARCHIVO } from "../data/site";
+---
+
+<Base
+  title="Proyectos: SaaS propios y webs para negocios | AsDev"
+  description="Esmalta y WodTeam, dos SaaS propios en producción, más webs y sistemas de reserva para clínicas, centros deportivos y negocios de Castellón."
+  breadcrumb={[{ name: "Proyectos", href: "/proyectos" }]}
+>
+  <section class="phead">
+    <div class="container">
+      <p class="eyebrow">Proyectos</p>
+      <h1>Lo que he construido</h1>
+      <p class="lede">
+        Dos productos propios que mantengo y por los que hay clientes pagando, más el trabajo hecho
+        para negocios. Debajo, el archivo de proyectos anteriores.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Actual</p>
+        <h2>Productos propios y clientes</h2>
+      </div>
+      <div class="grid grid--projects">
+        {PROYECTOS_PRINCIPALES.map((p) => <ProjectCard p={p} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--surface">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Archivo</p>
+        <h2>Proyectos anteriores</h2>
+        <p>
+          De dónde vengo. Cofundé Cryptospace, la comunidad cripto de Castellón, y buena parte del
+          resto son proyectos que desarrollé trabajando en una empresa de desarrollo especializada
+          en cripto; los marcados como cliente fueron encargos directos míos. No pongo enlaces
+          porque son proyectos antiguos y muchos ya no están en línea. Si te interesa
+          concretamente esa parte, <a href="/blockchain">tengo una página dedicada</a>.
+        </p>
+      </div>
+      <div class="grid grid--3">
+        {PROYECTOS_ARCHIVO.map((p) => <ProjectCard p={p} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container cta-band">
+      <div>
+        <h2>¿Quieres algo parecido para tu negocio?</h2>
+        <p class="lede">Cuéntame qué llevas entre manos y te digo si tiene sentido, qué costaría y cuánto tardaría.</p>
+      </div>
+      <a href="/#contacto" class="btn btn--primary">Hablemos</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .phead {
+    background: linear-gradient(180deg, var(--brand-50) 0%, #fff 100%);
+    border-bottom: 1px solid var(--line);
+    padding-block: clamp(46px, 7vw, 76px);
+  }
+  .phead h1 { margin: 6px 0 18px; }
+  .cta-band {
+    display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);
+    padding: clamp(26px, 4vw, 40px);
+  }
+</style>

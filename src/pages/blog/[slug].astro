@@ -1,0 +1,99 @@
+---
+import Base from "../../layouts/Base.astro";
+import { getPosts, formatDate, excerpt, type Post } from "../../lib/blog";
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post) => ({ params: { slug: post.slug }, props: { post } }));
+}
+
+interface Props { post: Post }
+const { post } = Astro.props;
+---
+
+<Base
+  title={`${post.title} | AsDev`.slice(0, 60)}
+  description={excerpt(post.content, 155)}
+  image={post.thumbnail ?? "/assets/images/og-asdev.png"}
+  breadcrumb={[
+    { name: "Blog", href: "/blog" },
+    { name: post.title, href: `/blog/${post.slug}` },
+  ]}
+  schema={[{
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: post.title.slice(0, 110),
+    description: excerpt(post.content, 155),
+    image: post.thumbnail ? [post.thumbnail] : undefined,
+    datePublished: post.createdAt || undefined,
+    dateModified: post.createdAt || undefined,
+    inLanguage: "es-ES",
+    author: { "@type": "Person", name: post.owner || "Adrián Serrano", url: "https://asdev.es" },
+    publisher: { "@id": "https://asdev.es/#negocio" },
+    mainEntityOfPage: { "@type": "WebPage", "@id": `https://asdev.es/blog/${post.slug}` },
+  }]}
+>
+  <article class="entrada">
+    <header class="entrada__head">
+      <div class="container">
+        <a class="volver" href="/blog">← Todas las entradas</a>
+        <h1>{post.title}</h1>
+        {post.createdAt && (
+          <time class="entrada__date mono" datetime={post.createdAt}>{formatDate(post.createdAt)}</time>
+        )}
+      </div>
+    </header>
+
+    {post.thumbnail && (
+      <div class="container">
+        <img class="entrada__hero" src={post.thumbnail} alt={`Imagen del artículo ${post.title}`} width="1200" height="675" fetchpriority="high" />
+      </div>
+    )}
+
+    <div class="container">
+      <div class="prosa" set:html={post.content} />
+    </div>
+  </article>
+
+  <section class="section">
+    <div class="container cta-band">
+      <div>
+        <h2>¿Tienes un negocio al que le falta software?</h2>
+        <p class="lede">Cuéntamelo en media hora de llamada y te digo si merece la pena, cuánto costaría y cuánto tardaría.</p>
+      </div>
+      <a href="/#contacto" class="btn btn--primary">Hablemos</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .entrada__head { background: var(--brand-50); border-bottom: 1px solid var(--line); padding-block: clamp(36px, 6vw, 60px); }
+  .entrada__head h1 { margin: 14px 0 12px; max-width: 22ch; }
+  .volver { font-family: Archivo, sans-serif; font-size: 15px; font-weight: 600; }
+  .entrada__date { font-size: 14px; color: var(--muted); }
+  .entrada__hero { border-radius: var(--radius-lg); margin-top: 34px; width: 100%; }
+
+  .prosa { max-width: 68ch; margin-inline: auto; padding-block: clamp(34px, 5vw, 56px); font-size: 18px; }
+  .prosa :global(h2) { font-size: 27px; margin: 40px 0 14px; }
+  .prosa :global(h3) { font-size: 21px; margin: 30px 0 10px; }
+  .prosa :global(p) { margin: 0 0 20px; }
+  .prosa :global(ul), .prosa :global(ol) { margin: 0 0 20px; padding-left: 22px; }
+  .prosa :global(li) { margin-bottom: 8px; }
+  .prosa :global(img) { border-radius: var(--radius); margin: 26px 0; }
+  .prosa :global(pre) {
+    background: var(--ink); color: #e8e8f5; padding: 18px 20px; border-radius: var(--radius);
+    overflow-x: auto; font-size: 14.5px; line-height: 1.6; margin: 0 0 24px;
+  }
+  .prosa :global(code) { font-family: "JetBrains Mono", monospace; font-size: .92em; }
+  .prosa :global(:not(pre) > code) { background: var(--surface); border: 1px solid var(--line); padding: 2px 6px; border-radius: 4px; }
+  .prosa :global(blockquote) {
+    border-left: 3px solid var(--brand); background: var(--surface);
+    margin: 0 0 24px; padding: 16px 22px; color: var(--muted);
+  }
+
+  .cta-band {
+    display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);
+    padding: clamp(26px, 4vw, 40px);
+  }
+</style>

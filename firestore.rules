@@ -1,0 +1,237 @@
+rules_version = '2';
+
+// Reglas del panel comercial (asdev.es/panel).
+// OJO: son para el proyecto de Firebase PROPIO del panel, no para el del blog.
+// Desplegar con:  firebase deploy --only firestore --project <id-del-proyecto-del-panel>
+//
+// Modelo:
+//   users/{uid}                 perfil: name, role, active (sin email)
+//   invites/{email}             invitación: role, name, uid, usedAt
+//   leads/{id}                  lead con sus participantes (createdBy, coldCallerId, setterId, closerId)
+//   leads/{id}/activities/{id}  historial: llamadas, notas, cambios de estado
+//   leadKeys/{clave}            índice de duplicados (email, teléfono, dominio) -> leadId
+//   leads/{id}/quotes/{id}      presupuestos del lead (admin y closer)
+//   quoteAdmin/{quoteId}        coste, notas y reparto de comisión (solo admin)
+//   commissions/{id}            una comisión por hito de cobro y persona
+//   settings/commissions        porcentajes por defecto (solo admin)
+//   expenses/{id}               gastos del negocio (solo admin)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function userPath(id) { return /databases/$(database)/documents/users/$(id); }
+    function me() { return get(userPath(uid())).data; }
+    function active() { return signedIn() && exists(userPath(uid())) && me().active == true; }
+    function role() { return me().role; }
+    function isAdmin() { return active() && role() == 'admin'; }
+    function verified() { return request.auth.token.email_verified == true; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function leadPath(id) { return /databases/$(database)/documents/leads/$(id); }
+
+    // ---------- invitaciones ----------
+    match /invites/{email} {
+      allow read: if isAdmin() || (signedIn() && verified() && email == myEmail());
+      allow create, delete: if isAdmin();
+      // El invitado solo puede marcarla como usada, una vez, con su propio uid.
+      allow update: if isAdmin() || (
+        signedIn() && verified() && email == myEmail()
+        && resource.data.get('uid', null) == null
+        && changed().hasOnly(['uid', 'usedAt'])
+        && request.resource.data.uid == uid()
+      );
+    }
+
+    // ---------- usuarios ----------
+    match /users/{userId} {
+      allow read: if active() || (signedIn() && userId == uid());
+      // Alta: solo con una invitación sin usar para ese email verificado,
+      // con el rol que marca la invitación, y reclamándola en la misma operación.
+      allow create: if signedIn() && verified() && userId == uid()
+        && exists(/databases/$(database)/documents/invites/$(myEmail()))
+        && get(/databases/$(database)/documents/invites/$(myEmail())).data.get('uid', null) == null
+        && getAfter(/databases/$(database)/documents/invites/$(myEmail())).data.uid == uid()
+        && request.resource.data.keys().hasOnly(['name', 'role', 'active', 'createdAt'])
+        && request.resource.data.role == get(/databases/$(database)/documents/invites/$(myEmail())).data.role
+        && request.resource.data.active == true
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80;
+      allow update: if isAdmin() || (
+        active() && userId == uid() && changed().hasOnly(['name'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+      );
+      allow delete: if false;
+    }
+
+    // El enlace de un presupuesto se pinta como <a href>: solo http(s), nunca javascript: u otros.
+    function safeLink(d) {
+      return d.get('link', '') == '' || d.link.matches('^https?://.+');
+    }
+
+    // ---------- leads ----------
+    function validLead(d) {
+      return d.company is string && d.company.size() > 0 && d.company.size() <= 160
+        && d.status in ['nuevo', 'contactado', 'cualificado', 'llamada_agendada', 'llamada_hecha',
+                        'presupuesto_enviado', 'negociacion', 'ganado', 'perdido']
+        && d.participants is list
+        && d.keys is list && d.keys.size() <= 4
+        && (d.keys.size() < 1 || keyOk(d.keys[0], d))
+        && (d.keys.size() < 2 || keyOk(d.keys[1], d))
+        && (d.keys.size() < 3 || keyOk(d.keys[2], d))
+        && (d.keys.size() < 4 || keyOk(d.keys[3], d));
+    }
+    // Cada clave de duplicados tiene que salir del email, el teléfono o la web del propio lead:
+    // para "reservar" un contacto hay que registrarlo de verdad, a la vista del admin.
+    function keyOk(k, d) {
+      return (k.matches('^e_.+') && k == 'e_' + d.get('email', ''))
+        || (k.matches('^p_[0-9]{7,15}$')
+            && d.get('phone', '').replace('[^0-9]', '').matches('.*' + k.replace('^p_', '') + '$'))
+        || (k.matches('^d_[a-z0-9.-]+$')
+            && (d.get('email', '').matches('.*@' + k.replace('^d_', '') + '$')
+                || d.get('website', '').lower().matches('.*' + k.replace('^d_', '') + '.*')));
+    }
+    // Los participantes se derivan siempre de los cuatro papeles: nadie se cuela a mano.
+    function slots(d) {
+      return [d.createdBy, d.coldCallerId, d.setterId, d.closerId].toSet().difference([null].toSet());
+    }
+    function statusAllowed(s) {
+      return role() == 'closer'
+        || (role() == 'setter' && s in ['nuevo', 'contactado', 'cualificado', 'llamada_agendada', 'perdido'])
+        || (role() == 'cold_caller' && s in ['nuevo', 'contactado', 'cualificado', 'perdido']);
+    }
+    function closerOk(id) {
+      return id == null || get(userPath(id)).data.role in ['closer', 'admin'];
+    }
+    // Al crear, cada rol solo puede ocupar su propio papel.
+    function ownSlotOnly(d) {
+      return (role() == 'cold_caller' && d.coldCallerId == uid() && d.setterId == null && d.closerId == null)
+        || (role() == 'setter' && d.setterId == uid() && d.coldCallerId == null && closerOk(d.closerId))
+        || (role() == 'closer' && d.closerId == uid() && d.coldCallerId == null && d.setterId == null);
+    }
+
+    match /leads/{leadId} {
+      allow read: if isAdmin() || (active() && uid() in resource.data.participants);
+
+      allow create: if active() && validLead(request.resource.data)
+        && request.resource.data.createdBy == uid()
+        && (isAdmin() || (
+          ownSlotOnly(request.resource.data)
+          && request.resource.data.participants.toSet() == slots(request.resource.data)
+          && statusAllowed(request.resource.data.status)
+        ));
+
+      allow update: if isAdmin() || (
+        active() && uid() in resource.data.participants
+        && validLead(request.resource.data)
+        && !changed().hasAny(['createdBy', 'createdAt', 'coldCallerId', 'setterId'])
+        && (!changed().hasAny(['closerId', 'participants'])
+            || (role() == 'setter' && closerOk(request.resource.data.closerId)))
+        && request.resource.data.participants.toSet() == slots(request.resource.data)
+        && changed().hasOnly(['company', 'contactName', 'phone', 'email', 'website', 'sector', 'source', 'need',
+                              'estValue', 'keys', 'status', 'lostReason', 'wonAt', 'closerId', 'participants',
+                              'nextActionAt', 'nextActionNote', 'callAt', 'calls', 'noShows',
+                              'updatedAt', 'lastActivityAt'])
+        // Ni entrar en una fase que no es de tu rol, ni sacar un lead de ella.
+        && (!changed().hasAny(['status'])
+            || (statusAllowed(request.resource.data.status) && statusAllowed(resource.data.status)))
+        && (!changed().hasAny(['wonAt']) || request.resource.data.status == 'ganado')
+        && (!changed().hasAny(['calls'])
+            || request.resource.data.calls == resource.data.get('calls', 0) + 1)
+        && (!changed().hasAny(['noShows'])
+            || request.resource.data.noShows == resource.data.get('noShows', 0) + 1)
+        && (!changed().hasAny(['callAt']) || role() != 'cold_caller')
+      );
+
+      allow delete: if isAdmin();
+
+      // Presupuestos: los ve el admin y el closer del lead. El closer solo puede solicitarlos.
+      match /quotes/{quoteId} {
+        allow read: if isAdmin() || (active() && get(leadPath(leadId)).data.closerId == uid());
+        allow create: if (
+          active() && get(leadPath(leadId)).data.closerId == uid()
+          && request.resource.data.keys().hasOnly(['leadId', 'company', 'status', 'brief', 'requestedBy',
+               'requestedByName', 'title', 'items', 'amount', 'link', 'validUntil', 'payments',
+               'createdAt', 'updatedAt'])
+          && request.resource.data.status == 'solicitado'
+          && request.resource.data.requestedBy == uid()
+          && request.resource.data.requestedByName == me().name
+          && request.resource.data.leadId == leadId
+          && request.resource.data.company == get(leadPath(leadId)).data.company
+          && request.resource.data.title == ''
+          && request.resource.data.link == ''
+          && request.resource.data.validUntil == null
+          && request.resource.data.amount == null
+          && request.resource.data.items is list && request.resource.data.items.size() == 0
+          && request.resource.data.payments is list && request.resource.data.payments.size() == 0
+          && request.resource.data.brief is string && request.resource.data.brief.size() <= 4000
+        ) || (isAdmin() && safeLink(request.resource.data));
+        allow update: if isAdmin() && safeLink(request.resource.data);
+        allow delete: if isAdmin();
+      }
+
+      match /activities/{activityId} {
+        allow read: if isAdmin() || (active() && uid() in get(leadPath(leadId)).data.participants);
+        allow create: if active()
+          // getAfter: al crear un lead, su primera actividad va en la misma operación.
+          && (isAdmin() || uid() in getAfter(leadPath(leadId)).data.participants)
+          && request.resource.data.keys().hasOnly(['type', 'result', 'note', 'byUid', 'byName', 'at'])
+          && request.resource.data.byUid == uid()
+          && request.resource.data.byName == me().name
+          && request.resource.data.at == request.time
+          && request.resource.data.type in ['llamada', 'whatsapp', 'email', 'reunion', 'nota', 'estado', 'asignacion']
+          && request.resource.data.result in [null, 'contesta', 'no_contesta', 'buzon', 'interesado',
+                                              'no_interesado', 'volver_a_llamar', 'no_show']
+          && request.resource.data.note is string && request.resource.data.note.size() <= 4000;
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // Estadísticas de actividad de todo el equipo: solo admin.
+    match /{path=**}/activities/{activityId} {
+      allow read: if isAdmin();
+    }
+
+    // Todos los presupuestos a la vez: solo admin.
+    match /{path=**}/quotes/{quoteId} {
+      allow read: if isAdmin();
+    }
+
+    // Coste, notas internas y reparto de comisión de cada presupuesto: solo admin.
+    match /quoteAdmin/{quoteId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Porcentajes de comisión por defecto: solo admin.
+    match /settings/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Gastos del negocio: solo admin.
+    match /expenses/{expenseId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Comisiones: cada uno ve las suyas; solo el admin las crea, cambia o paga.
+    match /commissions/{commissionId} {
+      allow read: if isAdmin() || (active() && resource.data.uid == uid());
+      allow write: if isAdmin();
+    }
+
+    // ---------- índice de duplicados ----------
+    // Cualquier miembro puede preguntar "¿existe esta clave?" (get), pero no listar.
+    match /leadKeys/{key} {
+      allow get: if active();
+      allow list: if isAdmin();
+      allow create: if active()
+        && request.resource.data.keys().hasOnly(['leadId', 'createdAt'])
+        // La clave tiene que ser una de las que declara el lead (máximo 4): no se pueden
+        // reservar emails o teléfonos sueltos para bloquear a otros.
+        && key in getAfter(leadPath(request.resource.data.leadId)).data.keys
+        && (isAdmin() || uid() in getAfter(leadPath(request.resource.data.leadId)).data.participants);
+      allow delete: if isAdmin()
+        || (active() && uid() in get(leadPath(resource.data.leadId)).data.participants);
+      allow update: if false;
+    }
+  }
+}

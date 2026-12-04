@@ -1,0 +1,55 @@
+---
+import Base from "../layouts/Base.astro";
+import ProjectCard from "../components/ProjectCard.astro";
+import { PROYECTOS_ARCHIVO } from "../data/site";
+const web3 = PROYECTOS_ARCHIVO.filter((p) => p.web3);
+---
+
+<Base
+  title="Blockchain y web3: archivo de proyectos | AsDev"
+  description="Archivo del trabajo de Adrián Serrano en web3: Cryptospace, contratos inteligentes sobre Ethereum y Tron e interfaces descentralizadas."
+  breadcrumb={[{ name: "Blockchain", href: "/blockchain" }]}
+>
+  <section class="phead">
+    <div class="container">
+      <p class="eyebrow">Archivo</p>
+      <h1>Blockchain y web3</h1>
+      <p class="lede">
+        Cofundé Cryptospace, la comunidad cripto de Castellón, donde ejercí de CTO organizando
+        eventos y formación además de desarrollar producto. Después trabajé en una empresa de
+        desarrollo especializada en cripto: protocolos DeFi, contratos inteligentes sobre Ethereum
+        y Tron, un juego con recompensas en cadena y varias interfaces web3.
+      </p>
+      <p class="aviso">
+        Hoy dedico el tiempo a software de gestión para negocios, así que esta página es un archivo
+        y no un servicio activo. Si tienes un proyecto web3 concreto,
+        <a href="/#contacto">escríbeme</a> y lo hablamos sin compromiso.
+      </p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-head">
+        <h2>Proyectos web3 en los que trabajé</h2>
+      </div>
+      <div class="grid grid--3">
+        {web3.map((p) => <ProjectCard p={p} />)}
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .phead {
+    background: linear-gradient(180deg, var(--brand-50) 0%, #fff 100%);
+    border-bottom: 1px solid var(--line);
+    padding-block: clamp(46px, 7vw, 76px);
+  }
+  .phead h1 { margin: 6px 0 18px; }
+  .aviso {
+    margin-top: 22px; max-width: 66ch; font-size: 16px; color: var(--muted);
+    background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--brand);
+    border-radius: 0 var(--radius) var(--radius) 0; padding: 16px 20px;
+  }
+</style>
